@@ -146,4 +146,29 @@ for _, m in ipairs({
 	eq(R.value(bd[2], m.iso, m.exposure, m.shadows), m.color, what .. ' Farbe')
 end
 
+-- Sammlungen: angepasst und übersprungen (ohne ISO / ohne Regel, nicht "kein Raw")
+eq(R.COLLECTIONS.changed, 'WNE · Rauschreduzierung angepasst', 'Name Sammlung angepasst')
+eq(R.COLLECTIONS.skipped, 'WNE · Rauschreduzierung übersprungen', 'Name Sammlung übersprungen')
+local entries = {}
+for i, photo in ipairs({
+	{ fileFormat = 'RAW', path = '/1.CR2', make = 'Canon', model = 'EOS', iso = 16000, lum = 0 },  -- ändern
+	{ fileFormat = 'RAW', path = '/2.CR2', make = 'Canon', model = 'EOS', iso = 800, lum = 0 },    -- passt
+	{ fileFormat = 'RAW', path = '/3.NEF' },                                                         -- keine ISO
+	{ fileFormat = 'JPG', path = '/4.jpg', iso = 3200 },                                             -- kein Raw
+	{ fileFormat = 'VIDEO', path = '/5.mov', iso = 3200 },                                           -- Video
+	{ fileFormat = 'DNG', path = '/6-HDR.dng', iso = 3200 },                                         -- HDR
+	{ fileFormat = 'DNG', path = '/7-Pano.dng', iso = 3200 },                                        -- Pano
+	{ fileFormat = 'RAW', path = '/8.NEF', make = 'Nikon', model = 'NIKON Z6_3', iso = 3200, lum = 0, color = 25 }, -- ändern
+}) do entries[i] = { id = i, plan = R.plan(cfg.rules, photo) } end
+local function ids(t) local o = {} for i, e in ipairs(t) do o[i] = e.id end return table.concat(o, ',') end
+local ch, sk = R.sortForCollections(entries)
+eq(ids(ch), '1,8', 'angepasst: nur geänderte Fotos')
+eq(ids(sk), '3', 'übersprungen: ohne ISO, ohne JPEG, Video, HDR, Pano')
+local noRule = { { id = 1, plan = R.plan(sony.rules, { fileFormat = 'RAW', path = '/a.ARW', make = 'SONY', model = 'X', iso = 100 }) } }
+eq(ids(select(2, R.sortForCollections(noRule))), '1', 'übersprungen: ohne passende Regel')
+ch, sk = R.sortForCollections({})
+eq(#ch + #sk, 0, 'leerer Lauf: beide Sammlungen leer')
+ch, sk = R.sortForCollections({ entries[2] })
+eq(#ch + #sk, 0, 'nur passende Fotos: nichts in den Sammlungen')
+
 print('OK, ' .. n .. ' Tests')

@@ -186,4 +186,29 @@ function IsoRules.plan(rules, p)
 	}
 end
 
+--- Sammlungen, die nach jedem Lauf nur dessen Fotos enthalten
+IsoRules.COLLECTIONS = {
+	changed = 'WNE · Rauschreduzierung angepasst',
+	skipped = 'WNE · Rauschreduzierung übersprungen',
+}
+
+-- Gründe, aus denen ein Foto in "übersprungen" landet. "kein Raw" (JPEG,
+-- Video, HDR-/Pano-DNG) wird absichtlich übersprungen und gehört nicht hinein.
+IsoRules.SKIP_COLLECT = { ['keine ISO'] = true, ['keine Regel'] = true }
+
+--- Einträge { plan = ... } auf die Sammlungen verteilen.
+--- Gibt changed, skipped zurück (Listen der Einträge in der Reihenfolge der Eingabe).
+function IsoRules.sortForCollections(list)
+	local changed, skipped = {}, {}
+	for _, e in ipairs(list) do
+		local p = e.plan or {}
+		if p.state == 'change' then
+			changed[#changed + 1] = e
+		elseif p.state == 'skip' and IsoRules.SKIP_COLLECT[p.reason] then
+			skipped[#skipped + 1] = e
+		end
+	end
+	return changed, skipped
+end
+
 return IsoRules

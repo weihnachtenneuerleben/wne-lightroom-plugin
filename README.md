@@ -62,6 +62,7 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 - Die Regeln stehen in `iso-regeln.txt` im Preset-Repo und kommen mit dem Preset-Release. Je Kamera gibt es eine Zeile für Luminanz und optional eine für Farbe: ISO-Bereich, in dem der Wert logarithmisch steigt (darunter gilt der Lightroom-Standard), Zuschläge für angehobene Belichtung und Tiefen (Tiefen in Prozent oder Punkten), Obergrenze und ob nur Werte auf dem Lightroom-Standard geändert werden, sodass von Hand gesetzte Werte bleiben. Für jede Art gilt die genaueste Zeile: Modell vor Hersteller vor Standard; ohne passende Zeile bleibt der Wert.
 - Vorher zeigt ein Fenster, wie viele Fotos sich ändern, je Kamera mit der verwendeten Regel. Erst „… Fotos anpassen“ wendet es an, rückgängig in einem Schritt.
 - Übersprungen werden JPEGs, Videos, HDR- und Pano-DNGs und Fotos ohne ISO. Geänderte Fotos bekommen das Stichwort aus der Datei (z. B. `auto-iso-update`).
+- Danach liegen die angepassten Fotos in der Sammlung **WNE · Rauschreduzierung angepasst**, die sich gleich öffnet. Fotos ohne ISO oder ohne passende Regel kommen in **WNE · Rauschreduzierung übersprungen**. JPEGs, Videos, HDR- und Pano-DNGs kommen nicht hinein, weil sie absichtlich übersprungen werden. Beide Sammlungen zeigen nur den letzten Lauf, und das Rückgängigmachen schließt sie mit ein. Gibt es nichts anzupassen, aber übersprungene Fotos, öffnet „Übersprungene zeigen“ die zweite Sammlung.
 
 ## Für die Teamleitung
 

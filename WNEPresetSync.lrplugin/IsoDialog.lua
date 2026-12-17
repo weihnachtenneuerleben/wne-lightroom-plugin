@@ -4,6 +4,9 @@ Datei > Plug-in-Extras > Rauschreduzierung nach ISO...
 Setzt für die ausgewählten Raw-Fotos die Rauschreduzierung nach den
 Team-Regeln (iso-regeln.txt aus dem Preset-Paket). Zeigt vorher, was sich
 ändert; ein Rückgängig-Schritt.
+Danach liegen die angepassten Fotos in der Sammlung „WNE · Rauschreduzierung
+angepasst“ (wird geöffnet), Fotos ohne ISO oder ohne Regel in „WNE ·
+Rauschreduzierung übersprungen“. Beide zeigen nur den letzten Lauf.
 ------------------------------------------------------------------------------]]
 
 local LrApplication = import 'LrApplication'
@@ -231,28 +234,53 @@ local function contents(f, list, cameras, c, cfg, origin)
 	-- Fuß
 	local foot = { 'Regeln: ' .. origin }
 	if cfg.keyword then foot[#foot + 1] = 'Stichwort „' .. cfg.keyword .. '“ für angepasste Fotos' end
-	if c.change > 0 then foot[#foot + 1] = 'rückgängig mit Bearbeiten > Rückgängig' end
+	if c.change > 0 then
+		foot[#foot + 1] = 'danach in der Sammlung „' .. IsoRules.COLLECTIONS.changed .. '“'
+		foot[#foot + 1] = 'rückgängig mit Bearbeiten > Rückgängig'
+	end
 	items[#items + 1] = f:separator { fill_horizontal = 1 }
 	items[#items + 1] = f:static_text { title = table.concat(foot, '  ·  '), font = '<system/small>', text_color = GRAY, fill_horizontal = 1 }
 	return f:column(items)
 end
 
-local function apply(catalog, list, cfg)
-	local n = 0
+local function photosOf(entries)
+	local photos = {}
+	for i, e in ipairs(entries) do photos[i] = e.photo end
+	return photos
+end
+
+-- Sammlung leeren und mit den Fotos dieses Laufs füllen (nur in withWriteAccessDo)
+local function fillCollection(catalog, name, photos)
+	local col = catalog:createCollection(name, nil, true)
+	if not col then return nil end
+	col:removeAllPhotos()
+	if #photos > 0 then col:addPhotos(photos) end
+	return col
+end
+
+-- Fotos anpassen und beide Sammlungen neu füllen, alles in einem
+-- Rückgängig-Schritt. Gibt Anzahl angepasster Fotos und die Sammlungen zurück.
+local function apply(catalog, cfg, changed, skipped)
+	local n, cols = 0, {}
 	catalog:withWriteAccessDo(TITLE, function()
-		local keyword = cfg.keyword and catalog:createKeyword(cfg.keyword, {}, false, nil, true)
-		for _, e in ipairs(list) do
-			if e.plan.state == 'change' then
-				local settings = {}
-				if e.plan.lum then settings.LuminanceSmoothing = e.plan.lum end
-				if e.plan.color then settings.ColorNoiseReduction = e.plan.color end
-				e.photo:applyDevelopSettings(settings, TITLE)
-				if keyword then e.photo:addKeyword(keyword) end
-				n = n + 1
-			end
+		local keyword = #changed > 0 and cfg.keyword and catalog:createKeyword(cfg.keyword, {}, false, nil, true)
+		for _, e in ipairs(changed) do
+			local settings = {}
+			if e.plan.lum then settings.LuminanceSmoothing = e.plan.lum end
+			if e.plan.color then settings.ColorNoiseReduction = e.plan.color end
+			e.photo:applyDevelopSettings(settings, TITLE)
+			if keyword then e.photo:addKeyword(keyword) end
+			n = n + 1
 		end
+		cols.changed = fillCollection(catalog, IsoRules.COLLECTIONS.changed, photosOf(changed))
+		cols.skipped = fillCollection(catalog, IsoRules.COLLECTIONS.skipped, photosOf(skipped))
 	end, { timeout = 300 })
-	return n
+	return n, cols
+end
+
+-- Sammlung in der Bibliothek öffnen; ohne Erfolg bleibt die Ansicht, wie sie ist
+local function openCollection(catalog, col)
+	if col then pcall(catalog.setActiveSources, catalog, { col }) end
 end
 
 LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
@@ -285,14 +313,20 @@ LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 	if not list then return end
 
 	local c = count(list, skipped)
+	local changed, toCollect = IsoRules.sortForCollections(list)
 	local f = LrView.osFactory()
 	if c.change == 0 then
-		LrDialogs.presentModalDialog {
+		local result = LrDialogs.presentModalDialog {
 			title = TITLE,
 			contents = contents(f, list, cameras, c, cfg, origin),
 			cancelVerb = '< exclude >',
 			actionVerb = 'OK',
+			otherVerb = #toCollect > 0 and 'Übersprungene zeigen' or nil,
 		}
+		if result == 'other' then
+			local _, cols = apply(catalog, cfg, {}, toCollect)
+			openCollection(catalog, cols.skipped)
+		end
 		return
 	end
 	local result = LrDialogs.presentModalDialog {
@@ -301,6 +335,9 @@ LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 		actionVerb = plural(c.change, 'Foto', 'Fotos') .. ' anpassen',
 	}
 	if result ~= 'ok' then return end
-	local done = apply(catalog, list, cfg)
-	LrDialogs.showBezel(plural(done, 'Foto', 'Fotos') .. ' angepasst')
+	local done, cols = apply(catalog, cfg, changed, toCollect)
+	openCollection(catalog, cols.changed)
+	local msg = plural(done, 'Foto', 'Fotos') .. ' angepasst'
+	if #toCollect > 0 then msg = msg .. ', ' .. #toCollect .. ' in „übersprungen“' end
+	LrDialogs.showBezel(msg)
 end)

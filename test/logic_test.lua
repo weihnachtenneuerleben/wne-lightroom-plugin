@@ -103,4 +103,11 @@ eq(table.concat(ka, '|'):find('-XMP-dc:Subject-=20261210|-XMP-dc:Subject+=202612
 eq(L.keywordArgs('2026; rm', '/x.jpg'), nil, 'nur Ziffern als Stichwort')
 eq(L.keywordArgs('20261210', '/x\n-delete_original'), nil, 'kein Zeilenumbruch im Pfad')
 eq(social:find('com.github.weihnachtenneuerleben.wnepresetsync.datumsstichwort', 1, true) ~= nil, true, 'Social Media nutzt das Datumsstichwort des Plugins')
+-- Rauschreduzierung nach ISO: Sammlungen im Fenster
+local iso = read('WNEPresetSync.lrplugin/IsoDialog.lua')
+eq(iso:find('IsoRules.sortForCollections', 1, true) ~= nil, true, 'ISO-Fenster verteilt auf die Sammlungen')
+eq(iso:find("'Übersprungene zeigen'", 1, true) ~= nil, true, 'Knopf Übersprungene zeigen')
+eq(iso:find('removeAllPhotos', 1, true) ~= nil, true, 'Sammlungen zeigen nur den letzten Lauf')
+local _, writes = iso:gsub('catalog:withWriteAccessDo%(', '')
+eq(writes, 1, 'ein Rückgängig-Schritt')
 print('OK, ' .. n .. ' Tests')
