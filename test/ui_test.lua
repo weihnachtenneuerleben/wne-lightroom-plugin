@@ -20,6 +20,7 @@ local HOME = sh('mktemp -d'):gsub('%s+$', '')
 -- Zustand des nachgebauten Lightroom
 local now, online, requests, prefs = 1000000, true, 0, {}
 local dialogs, answer, window, onWindow = {}, 'ok', nil, nil
+local onPanel, fronted = nil, 0
 local PKG, PLUGIN_TAG = '2030.1.1', 'v0.0.1'
 local target, targets, applied = nil, {}, 0
 
@@ -43,10 +44,14 @@ local mods = {
 	LrDate = { currentTime = function() return now end, timeToUserFormat = function() return '20300101-120000' end },
 	LrPrefs = { prefsForPlugin = function() return prefs end },
 	LrTasks = {
-		startAsyncTask = function(fn) fn() end, sleep = function() end, pcall = pcall,
+		startAsyncTask = function(fn) fn() end, sleep = function() end, pcall = pcall, yield = function() end,
 		execute = function(c) local r = os.execute(c) return (r == true or r == 0) and 0 or 1 end,
 	},
-	LrFunctionContext = { postAsyncTaskWithContext = function(_, fn) fn({}) end },
+	LrFunctionContext = { postAsyncTaskWithContext = function(_, fn)
+		local done = {}
+		fn({ addCleanupHandler = function(_, h) table.insert(done, 1, h) end })
+		for _, h in ipairs(done) do h(true) end
+	end },
 	LrPathUtils = {
 		child = function(a, b) return a .. '/' .. b end,
 		parent = function(p) return p:match('^(.*)/[^/]+$') or '.' end,
@@ -88,6 +93,11 @@ local mods = {
 			setCaption = function() end, setPortionComplete = function() end } end,
 		message = function(t, s) dialogs[#dialogs + 1] = t .. ' ' .. tostring(s) end,
 		confirm = function(t, s, ok) dialogs[#dialogs + 1] = t .. ' ' .. s .. ' [' .. ok .. ']' return answer end,
+		presentFloatingDialog = function(_, t)
+			t.onShow({ toFront = function() fronted = fronted + 1 end, close = function() end })
+			onPanel(t)
+			t.windowWillClose()
+		end,
 		presentModalDialog = function(t) window = t.contents if onWindow then onWindow(t.contents) end return 'ok' end,
 	},
 	LrApplication = { activeCatalog = function() return {
@@ -226,6 +236,47 @@ local ok, err = pcall(function()
 	target = photo
 	dofile(PLUGIN .. '/IsoDialog.lua')
 	eq(has(window, '1 Foto ausgewählt'), true, 'Auswahl benannt')
+
+	-- Leiste: folgt der Auswahl, passt an, fasst ohne Auswahl nichts an
+	local function button(v, title)
+		if type(v) ~= 'table' then return nil end
+		if v.kind == 'push_button' and v.title == title then return v end
+		for _, c in ipairs(v) do local b = button(c, title) if b then return b end end
+	end
+	local lum = 0
+	function photo:getDevelopSettings() return { LuminanceSmoothing = lum } end
+	function photo:applyDevelopSettings(s) lum = s.LuminanceSmoothing end
+	local shown = 0
+	onPanel = function(t)
+		shown = shown + 1
+		local d = t.contents.bind_to_object
+		eq(d.isoText, '1 Foto braucht Rauschreduzierung', 'Leiste: Auswahl beim Öffnen')
+		eq(d.presetText:find('Preset', 1, true) ~= nil, true, 'Leiste: Presets')
+		dofile(PLUGIN .. '/PanelMenu.lua')
+		eq(fronted, 1, 'zweiter Aufruf holt die Leiste nach vorn')
+		target = nil
+		t.selectionChangeObserver()
+		eq(d.isoText, 'Nichts ausgewählt', 'Leiste: Auswahl aufgehoben')
+		eq(d.change, 0, 'Leiste: Knopf aus')
+		button(t.contents, 'Anpassen').action()
+		eq(lum, 0, 'ohne Auswahl nichts angepasst')
+		target = photo
+		t.selectionChangeObserver()
+		button(t.contents, 'Anpassen').action()
+		eq(lum, 18, 'Leiste passt an')
+		eq(d.isoText, 'Rauschreduzierung passt', 'Leiste danach aktuell')
+		eq(d.busy, false, 'Leiste wieder frei')
+		-- von außen verändert, dann Vorschau: danach stimmt die Anzeige wieder
+		lum = 0
+		t.selectionChangeObserver()
+		eq(d.change, 1, 'Leiste: wieder offen')
+		button(t.contents, 'Vorschau …').action()
+		eq(d.change, 0, 'Leiste nach der Vorschau aktuell')
+	end
+	dofile(PLUGIN .. '/PanelMenu.lua')
+	onPanel = function() shown = shown + 1 end
+	dofile(PLUGIN .. '/PanelMenu.lua')
+	eq(shown, 2, 'nach dem Schließen wieder zu öffnen')
 end)
 os.execute('rm -rf ' .. q(HOME))
 if not ok then error(err, 0) end

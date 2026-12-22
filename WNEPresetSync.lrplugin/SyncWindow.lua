@@ -97,7 +97,8 @@ end
 
 local SyncWindow = {}
 
-function SyncWindow.open()
+--- onClose: wird nach dem Schließen aufgerufen (optional)
+function SyncWindow.open(onClose)
 	LrFunctionContext.postAsyncTaskWithContext('WNEPresetSync', function(context)
 		LrDialogs.attachErrorDialogToFunctionContext(context)
 		local props = LrBinding.makePropertyTable(context)
@@ -412,6 +413,7 @@ function SyncWindow.open()
 			prefs.firstName = props.firstName
 			prefs.lastName = props.lastName
 		end
+		if onClose then onClose() end
 	end)
 end
 

@@ -65,6 +65,10 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 - Ist nichts ausgewählt, gilt es für alle Fotos im Filmstreifen; das Fenster sagt das dazu.
 - Übersprungen werden JPEGs, Videos, HDR- und Pano-DNGs und Fotos ohne ISO. Geänderte Fotos bekommen das Stichwort aus der Datei (z. B. `auto-iso-update`).
 
+## Leiste (Prototyp)
+
+Datei > Plug-in-Extras > **Leiste einblenden** öffnet ein kleines Fenster, das beim Arbeiten offen bleibt. Es zeigt, wie viele der ausgewählten Fotos Rauschreduzierung brauchen, und den Stand der Presets. **Anpassen** wendet die Regeln direkt an, **Vorschau …** zeigt vorher die Liste. Ohne Auswahl macht die Leiste nichts.
+
 ## Für die Teamleitung
 
 **Presets ändern:** im Repo [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets), Anleitung dort. Erst ein neues Release kommt bei den Fotografen an.

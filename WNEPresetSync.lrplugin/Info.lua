@@ -23,10 +23,12 @@ return {
 	LrLibraryMenuItems = {
 		{ title = 'Presets synchronisieren...', file = 'MainDialog.lua' },
 		{ title = 'Rauschreduzierung nach ISO...', file = 'IsoDialog.lua' },
+		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
 	},
 	LrExportMenuItems = {
 		{ title = 'Presets synchronisieren...', file = 'MainDialog.lua' },
 		{ title = 'Rauschreduzierung nach ISO...', file = 'IsoDialog.lua' },
+		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
 	},
 
 	-- Nachbearbeitungsaktion im Export-Dialog: Datumsstichwort
@@ -34,5 +36,5 @@ return {
 		{ title = 'WNE Datumsstichwort', file = 'DateKeywordFilter.lua', id = 'datumsstichwort' },
 	},
 
-	VERSION = { major = 0, minor = 10, revision = 0, build = 0 },
+	VERSION = { major = 0, minor = 11, revision = 0, build = 0 },
 }
