@@ -88,6 +88,11 @@ function PresetLogic.fileName(first, last)
 	return (s:gsub('[^%w%-]', ''))
 end
 
+--- Vor- und Nachname müssen beide etwas Verwertbares enthalten
+function PresetLogic.nameComplete(first, last)
+	return PresetLogic.fileName(first, '') ~= '' and PresetLogic.fileName(last, '') ~= ''
+end
+
 --- Name aus einem Export-Preset lesen (tokenCustomString)
 function PresetLogic.nameFromPreset(content)
 	if type(content) ~= 'string' then return nil end
@@ -179,6 +184,34 @@ end
 function PresetLogic.newerPlugin(installed, tag)
 	if PresetLogic.compareVersions(installed, tag) ~= -1 then return nil end
 	return (tag:gsub('^%s*[vV]', ''):gsub('%s+$', ''))
+end
+
+--- Ist Paket a neuer als Paket b? Ohne lesbare Nummern: nein
+function PresetLogic.newerPackage(a, b)
+	return PresetLogic.compareVersions(a, b) == 1
+end
+
+--- Hinweis beim Start von Lightroom, nil wenn nichts zu tun ist oder dieser
+--- Stand schon gemeldet wurde.
+--- s: { nameMissing, name, pending, package, newer, seen }
+--- Gibt { key, title, text, verb, action = 'install'|'window' } zurück.
+function PresetLogic.startNotice(s)
+	local presets = not s.nameMissing and (s.pending or 0) > 0
+	if not (s.nameMissing or presets or s.newer) then return nil end
+	local key = (s.nameMissing and 'name' or presets and (tostring(s.package) .. '/' .. tostring(s.name)) or '-')
+		.. '|' .. (s.newer or '-')
+	if key == s.seen then return nil end
+	if s.nameMissing then
+		return { key = key, action = 'window', verb = 'Einrichten', title = 'WNE Preset Sync einrichten',
+			text = 'Trag einmal deinen Namen ein und installiere die Presets.' }
+	end
+	local n = presets and (s.pending == 1 and '1 Preset fehlt oder ist veraltet' or s.pending .. ' Presets fehlen oder sind veraltet')
+	if s.newer then
+		return { key = key, action = 'window', verb = 'Fenster öffnen', title = 'Neue Version von WNE Preset Sync',
+			text = 'Version ' .. s.newer .. ' ist verfügbar.' .. (n and (' Außerdem: ' .. n .. '.') or '') }
+	end
+	return { key = key, action = 'install', verb = 'Jetzt aktualisieren', title = n,
+		text = 'Das Paket ' .. tostring(s.package) .. ' wird in die Unterordner „WNE“ gelegt. Vorhandene WNE-Presets werden vorher gesichert, eigene Presets bleiben unberührt.' }
 end
 
 --- Download-Adresse der Plugin-Zip zu einem Release-Tag ("v0.7.0"), nach dem

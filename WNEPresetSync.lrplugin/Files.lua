@@ -41,8 +41,10 @@ end
 function Files.writeAll(path, s)
 	local f, err = io.open(path, 'wb')
 	if not f then return false, err end
-	f:write(s)
-	f:close()
+	-- z. B. volle Platte: ohne Prüfung gälte eine halbe Datei als geschrieben
+	local ok, wErr = f:write(s)
+	local closed, cErr = f:close()
+	if not ok or not closed then return false, wErr or cErr or 'Schreiben fehlgeschlagen' end
 	return true
 end
 

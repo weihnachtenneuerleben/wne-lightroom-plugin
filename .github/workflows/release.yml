@@ -14,8 +14,13 @@ jobs:
         with:
           fetch-depth: 0
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1
+      - name: Neuestes Preset-Paket ins Plugin legen
+        run: sh tools/update-presets.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: lua5.1 test/logic_test.lua
       - run: lua5.1 test/iso_test.lua
+      - run: lua5.1 test/ui_test.lua
       - run: for f in WNEPresetSync.lrplugin/*.lua; do luac5.1 -p "$f"; done
       - name: Tag, Version und mitgelieferte Presets prüfen
         run: sh tools/check-release.sh "$GITHUB_REF_NAME"
