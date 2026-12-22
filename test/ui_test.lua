@@ -20,7 +20,7 @@ local HOME = sh('mktemp -d'):gsub('%s+$', '')
 -- Zustand des nachgebauten Lightroom
 local now, online, requests, prefs = 1000000, true, 0, {}
 local dialogs, answer, window, onWindow = {}, 'ok', nil, nil
-local onPanel, fronted = nil, 0
+local onSleep, opened, launch = nil, 0, 0
 local PKG, PLUGIN_TAG = '2030.1.1', 'v0.0.1'
 local target, targets, applied = nil, {}, 0
 
@@ -44,8 +44,11 @@ local mods = {
 	LrDate = { currentTime = function() return now end, timeToUserFormat = function() return '20300101-120000' end },
 	LrPrefs = { prefsForPlugin = function() return prefs end },
 	LrTasks = {
-		startAsyncTask = function(fn) fn() end, sleep = function() end, pcall = pcall, yield = function() end,
-		execute = function(c) local r = os.execute(c) return (r == true or r == 0) and 0 or 1 end,
+		startAsyncTask = function(fn) fn() end, sleep = function() if onSleep then onSleep() end end, pcall = pcall, yield = function() end,
+		execute = function(c)
+			if c:find('^/usr/bin/open ') then opened = opened + 1 return launch end
+			local r = os.execute(c) return (r == true or r == 0) and 0 or 1
+		end,
 	},
 	LrFunctionContext = { postAsyncTaskWithContext = function(_, fn)
 		local done = {}
@@ -93,11 +96,6 @@ local mods = {
 			setCaption = function() end, setPortionComplete = function() end } end,
 		message = function(t, s) dialogs[#dialogs + 1] = t .. ' ' .. tostring(s) end,
 		confirm = function(t, s, ok) dialogs[#dialogs + 1] = t .. ' ' .. s .. ' [' .. ok .. ']' return answer end,
-		presentFloatingDialog = function(_, t)
-			t.onShow({ toFront = function() fronted = fronted + 1 end, close = function() end })
-			onPanel(t)
-			t.windowWillClose()
-		end,
 		presentModalDialog = function(t) window = t.contents if onWindow then onWindow(t.contents) end return 'ok' end,
 	},
 	LrApplication = { activeCatalog = function() return {
@@ -237,46 +235,116 @@ local ok, err = pcall(function()
 	dofile(PLUGIN .. '/IsoDialog.lua')
 	eq(has(window, '1 Foto ausgewählt'), true, 'Auswahl benannt')
 
-	-- Leiste: folgt der Auswahl, passt an, fasst ohne Auswahl nichts an
-	local function button(v, title)
-		if type(v) ~= 'table' then return nil end
-		if v.kind == 'push_button' and v.title == title then return v end
-		for _, c in ipairs(v) do local b = button(c, title) if b then return b end end
-	end
-	local lum = 0
+	-- Leiste: hier spielt der Test das Mac-Programm und klickt über befehl.txt
+	local lum, broken = 0, false
+	photo.localIdentifier = 1
 	function photo:getDevelopSettings() return { LuminanceSmoothing = lum } end
-	function photo:applyDevelopSettings(s) lum = s.LuminanceSmoothing end
-	local shown = 0
-	onPanel = function(t)
-		shown = shown + 1
-		local d = t.contents.bind_to_object
-		eq(d.isoText, '1 Foto braucht Rauschreduzierung', 'Leiste: Auswahl beim Öffnen')
-		eq(d.presetText:find('Preset', 1, true) ~= nil, true, 'Leiste: Presets')
-		dofile(PLUGIN .. '/PanelMenu.lua')
-		eq(fronted, 1, 'zweiter Aufruf holt die Leiste nach vorn')
-		target = nil
-		t.selectionChangeObserver()
-		eq(d.isoText, 'Nichts ausgewählt', 'Leiste: Auswahl aufgehoben')
-		eq(d.change, 0, 'Leiste: Knopf aus')
-		button(t.contents, 'Anpassen').action()
-		eq(lum, 0, 'ohne Auswahl nichts angepasst')
-		target = photo
-		t.selectionChangeObserver()
-		button(t.contents, 'Anpassen').action()
-		eq(lum, 18, 'Leiste passt an')
-		eq(d.isoText, 'Rauschreduzierung passt', 'Leiste danach aktuell')
-		eq(d.busy, false, 'Leiste wieder frei')
-		-- von außen verändert, dann Vorschau: danach stimmt die Anzeige wieder
-		lum = 0
-		t.selectionChangeObserver()
-		eq(d.change, 1, 'Leiste: wieder offen')
-		button(t.contents, 'Vorschau …').action()
-		eq(d.change, 0, 'Leiste nach der Vorschau aktuell')
+	function photo:applyDevelopSettings(s)
+		if broken then error('kaputt') end
+		lum = s.LuminanceSmoothing
 	end
+	local Panel = require 'Panel'
+	local folder = Panel.folder()
+	local function write(name, text) local h = io.open(folder .. '/' .. name, 'wb') h:write(text) h:close() end
+	local clicks = 0
+	local function click(name) clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\n' .. name .. '\nEND\n') end
+	local function shown() return read(folder .. '/stand.txt') end
+	local function shows(part) return shown():find(part, 1, true) ~= nil end
+	-- Schritte nacheinander, dazwischen je drei Runden der Schleife
+	local function play(steps)
+		local rounds, beat = 0, 0
+		onSleep = function()
+			beat, rounds = beat + 1, rounds + 1
+			write('leiste.txt', tostring(beat))
+			if rounds % 3 == 0 then
+				local step = table.remove(steps, 1)
+				if step then step() else click('close') end
+			end
+		end
+		dofile(PLUGIN .. '/PanelMenu.lua')
+		onSleep = nil
+	end
+
+	dialogs = {}
+	Panel.APP = HOME .. '/fehlt.app'
 	dofile(PLUGIN .. '/PanelMenu.lua')
-	onPanel = function() shown = shown + 1 end
+	eq(said('nicht enthalten'), true, 'ohne Programm: Hinweis')
+	Panel.APP = HOME
+	sh('mkdir -p ' .. q(folder))
+	click('apply') -- Rest vom letzten Mal
+	local before
+	play {
+		function()
+			eq(lum, 0, 'alter Klick löst nichts aus')
+			eq(shows('head=1 Foto braucht Rauschreduzierung\n'), true, 'Leiste: Auswahl beim Öffnen')
+			eq(shows('change=1\n'), true, 'Leiste: Anzahl')
+			eq(shown():match('END\n$') ~= nil, true, 'Leiste: Ende markiert')
+			eq(shows('presetText=Preset') or shown():find('presetText=%d Preset') ~= nil, true, 'Leiste: Presets')
+			before = opened
+			dofile(PLUGIN .. '/PanelMenu.lua')
+			eq(opened, before + 1, 'zweiter Aufruf holt die Leiste zurück')
+			target = nil
+		end,
+		function()
+			eq(shows('head=Nichts ausgewählt\n'), true, 'Leiste: Auswahl aufgehoben')
+			eq(shows('change=0\n'), true, 'Leiste: Knopf aus')
+			click('apply')
+		end,
+		function()
+			eq(lum, 0, 'ohne Auswahl nichts angepasst')
+			window = nil
+			click('preview')
+		end,
+		function()
+			eq(window, nil, 'ohne Auswahl keine Vorschau')
+			target = photo
+		end,
+		function() write('befehl.txt', 'ID-x\napp') end,
+		function()
+			eq(lum, 0, 'halb geschriebener Befehl')
+			click('apply')
+		end,
+		function()
+			eq(lum, 18, 'Leiste passt an')
+			eq(shows('head=Rauschreduzierung passt\n'), true, 'Leiste danach aktuell')
+			eq(shows('busy=\n'), true, 'Leiste wieder frei')
+			lum = 0 -- in Lightroom geändert, ohne die Auswahl zu wechseln
+		end,
+		function() end, function() end, function() end, function() end,
+		function()
+			eq(shows('change=1\n'), true, 'Leiste merkt Änderungen am selben Foto')
+			onWindow = function() eq(shows('hidden=1\n'), true, 'Leiste weicht dem Fenster') end
+			click('preview')
+		end,
+		function()
+			onWindow = nil
+			eq(lum, 18, 'über die Vorschau angepasst')
+			eq(shows('hidden=\n'), true, 'Leiste wieder da')
+			eq(shows('change=0\n'), true, 'Leiste nach der Vorschau aktuell')
+			lum, broken, dialogs = 0, true, {}
+			click('apply')
+		end,
+		function()
+			eq(said('kaputt'), true, 'Fehler wird gemeldet')
+			eq(shows('busy=\n'), true, 'nach Fehler wieder frei')
+			broken = false
+		end,
+	}
+	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
+	before = opened
+	local rounds = 0
+	onSleep = function() rounds = rounds + 1 if rounds > 1000 then error('Schleife endet nicht') end end
 	dofile(PLUGIN .. '/PanelMenu.lua')
-	eq(shown, 2, 'nach dem Schließen wieder zu öffnen')
+	eq(opened, before + 1, 'wieder zu öffnen')
+	-- eine neuere Schleife übernimmt
+	rounds = 0
+	onSleep = function() rounds = rounds + 1 write('besitzer.txt', 'neu') end
+	dofile(PLUGIN .. '/PanelMenu.lua')
+	eq(rounds, 1, 'alte Schleife tritt ab')
+	onSleep, launch, dialogs = nil, 1, {}
+	dofile(PLUGIN .. '/PanelMenu.lua')
+	eq(said('ließ sich nicht starten'), true, 'Startfehler gemeldet')
+	launch = 0
 end)
 os.execute('rm -rf ' .. q(HOME))
 if not ok then error(err, 0) end
