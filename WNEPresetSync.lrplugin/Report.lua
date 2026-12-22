@@ -97,7 +97,9 @@ end
 function Report.selection(c)
 	if not c or c.total == 0 then return 'wait', 'Nichts ausgewählt', 'Fotos in Lightroom auswählen.' end
 	local total = c.total == 1 and '1 Foto ausgewählt' or c.total .. ' Fotos ausgewählt'
-	if c.skip > 0 then total = total .. ', ' .. c.skip .. ' übersprungen (' .. c.why .. ')' end
+	if c.total == 1 and c.skip == 1 then
+		total = total .. ': ' .. c.why:gsub('^1 ', '')
+	elseif c.skip > 0 then total = total .. ', ' .. c.skip .. ' übersprungen (' .. c.why .. ')' end
 	if c.change > 0 then
 		return 'warn', c.change == 1 and '1 Foto braucht Rauschreduzierung' or c.change .. ' Fotos brauchen Rauschreduzierung', total
 	elseif c.same > 0 then

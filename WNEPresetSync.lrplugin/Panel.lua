@@ -26,7 +26,8 @@ local Sync = require 'Sync'
 local Panel = {}
 
 local GRAY = LrColor(0.55, 0.55, 0.55)
-local WIDTH = 300
+local WIDTH = 320
+local MARGIN = 14 -- schwebende Fenster haben von sich aus keinen Rand
 local WAIT = 0.3 -- Sekunden Ruhe nach dem letzten Auswahlwechsel
 
 local window -- offenes Fenster ({ toFront, close }), sonst nil
@@ -115,16 +116,18 @@ function Panel.open()
 		local f = LrView.osFactory()
 		local contents = f:column {
 			bind_to_object = props,
-			width = WIDTH,
+			margin = MARGIN,
 			spacing = f:control_spacing(),
 			f:row {
 				spacing = f:label_spacing(),
+				width = WIDTH,
 				f:picture { value = LrView.bind 'isoIcon' },
 				f:static_text { title = LrView.bind 'isoText', font = '<system/bold>', fill_horizontal = 1 },
 			},
 			f:static_text {
-				title = LrView.bind 'isoSub', font = '<system/small>', text_color = GRAY,
-				width = WIDTH, height_in_lines = 2, wrap = true,
+				title = LrView.bind 'isoSub', tooltip = LrView.bind 'isoSub',
+				font = '<system/small>', text_color = GRAY,
+				width = WIDTH, truncation = 'tail',
 			},
 			f:row {
 				fill_horizontal = 1,
@@ -172,7 +175,8 @@ function Panel.open()
 			title = 'WNE',
 			contents = contents,
 			blockTask = true,
-			save_frame = 'WNEPresetSyncPanel',
+			-- neuer Name bei geändertem Aufbau: Lightroom merkt sich auch die Größe
+			save_frame = 'WNEPresetSyncPanel2',
 			onShow = function(w) window = w end,
 			windowWillClose = function() closed = true window = nil end,
 			selectionChangeObserver = function() refresh(true) end,

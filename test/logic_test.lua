@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.11.0', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.11.1', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -100,6 +100,7 @@ eq((R.selection({ total = 2, change = 0, same = 2, skip = 0 })), 'ok', 'Leiste: 
 eq(select(2, R.selection({ total = 1, change = 0, same = 0, skip = 1, why = 'x' })), 'Nichts anzupassen', 'Leiste: nur übersprungen')
 eq(select(2, R.presets(out({ 'update', 'install' }), false)), '2 Presets veraltet oder fehlen', 'Leiste: Presets')
 eq((R.presets(out({ 'current', 'error' }), false)), 'error', 'Leiste: Preset-Fehler')
+eq(select(3, R.selection({ total = 1, change = 0, same = 0, skip = 1, why = '1 kein Raw' })), '1 Foto ausgewählt: kein Raw', 'Leiste: ein Foto übersprungen')
 -- Paket-Rückfall
 eq(L.newerPackage('2026.12.10', '2026.12.9'), true, 'Paket neuer, zweistellig')
 eq(L.newerPackage('2026.12.5', '2026.12.6'), false, 'Paket älter')
