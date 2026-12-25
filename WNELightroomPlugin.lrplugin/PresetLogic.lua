@@ -108,6 +108,69 @@ function PresetLogic.personalize(content, name)
 	return out
 end
 
+-- Wert einer .lrtemplate ab Stelle i lesen: Tabelle, Text, Zahl, true/false.
+-- Eigener Leser statt loadstring, damit nie Code aus einer Datei läuft.
+local ESCAPE = { n = '\n', r = '\r', t = '\t' }
+local function readValue(s, i)
+	i = s:find('%S', i)
+	local c = i and s:sub(i, i)
+	if c == '"' then
+		local out = {}
+		i = i + 1
+		while true do
+			local a = s:find('["\\]', i)
+			if not a then error('Text ohne Ende', 0) end
+			out[#out + 1] = s:sub(i, a - 1)
+			if s:sub(a, a) == '"' then return table.concat(out), a + 1 end
+			local digits = s:match('^%d%d?%d?', a + 1)
+			local e = s:sub(a + 1, a + 1)
+			out[#out + 1] = digits and string.char(tonumber(digits)) or ESCAPE[e] or e
+			i = a + 1 + (digits and #digits or 1)
+		end
+	elseif c == '{' then
+		local t, n = {}, 0
+		i = i + 1
+		while true do
+			i = s:find('[^%s,;]', i)
+			if not i then error('Tabelle ohne Ende', 0) end
+			if s:sub(i, i) == '}' then return t, i + 1 end
+			local key, after = s:match('^([%a_][%w_]*)%s*=()', i)
+			if not key then key, after = s:match('^%["([^"\\]*)"%]%s*=()', i) end
+			if key then
+				t[key], i = readValue(s, after)
+			else
+				n = n + 1
+				t[n], i = readValue(s, i)
+			end
+		end
+	end
+	local word, after = s:match('^([%w%.%-+]+)()', i or #s + 1)
+	if word == 'true' then return true, after end
+	if word == 'false' then return false, after end
+	if tonumber(word or '') then return tonumber(word), after end
+	error('unlesbarer Wert', 0)
+end
+
+--- Export-Preset als Einstellungen für einen Export ohne Dialog:
+--- { values, date = mit Datumsstichwort, reveal = Ordner danach zeigen },
+--- oder nil und Grund ('name': Platzhalter statt eigenem Namen)
+function PresetLogic.exportSettings(text)
+	local start = type(text) == 'string' and text:match('^%s*s%s*=%s*(){')
+	local ok, preset = pcall(readValue, text, start or nil)
+	if not start or not ok or type(preset.value) ~= 'table' then return nil, 'Das Export-Preset ist unlesbar' end
+	local v = preset.value
+	if v.tokenCustomString == nil or v.tokenCustomString == '' or v.tokenCustomString == 'VornameNachname' then return nil, 'name' end
+	local out = { values = {}, date = false, reveal = v.export_postProcessing == 'revealInFinder' }
+	for _, f in ipairs(v.exportFilters or {}) do
+		if tostring(f.id):match('%.datumsstichwort$') then out.date = true end
+	end
+	-- im SDK heißen die Einstellungen von Lightroom wie im Preset, mit LR_ davor
+	for k, x in pairs(v) do out.values['LR_' .. k] = x end
+	out.values.LR_exportFilters = nil
+	out.values.LR_export_postProcessing = 'doNothing'
+	return out
+end
+
 -- Versionsnummer als Text ("0.2.3") aus dem Inhalt von Info.lua
 function PresetLogic.versionOfInfo(text)
 	if type(text) ~= 'string' then return nil end

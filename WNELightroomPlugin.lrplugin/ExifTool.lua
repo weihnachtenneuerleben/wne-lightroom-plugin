@@ -6,6 +6,7 @@ auf dem Mac mit dem Perl von macOS, unter Windows mit dem mitgelieferten
 Vorbild: Capture Time Sync (github.com/t0bn1k/lightroom-capture-time-sync, MIT).
 ------------------------------------------------------------------------------]]
 
+local LrDate = import 'LrDate'
 local LrFileUtils = import 'LrFileUtils'
 local LrPathUtils = import 'LrPathUtils'
 local LrTasks = import 'LrTasks'
@@ -69,6 +70,16 @@ function ExifTool.addKeyword(path, keyword)
 	local ok, output = run(lines)
 	if not ok then return false, (output:gsub('%s+$', '')):sub(1, 200) end
 	return true
+end
+
+--- Aufnahmedatum des Fotos als Stichwort JJJJMMTT in die exportierte Datei schreiben
+function ExifTool.addDate(photo, path)
+	local t = photo:getRawMetadata('dateTimeOriginal')
+		or photo:getRawMetadata('dateTimeDigitized')
+		or photo:getRawMetadata('dateTime')
+	local keyword = t and PresetLogic.dateKeyword(LrDate.timeToUserFormat(t, '%Y'), LrDate.timeToUserFormat(t, '%m'), LrDate.timeToUserFormat(t, '%d'))
+	if not keyword then return false, 'kein Aufnahmedatum' end
+	return ExifTool.addKeyword(path, keyword)
 end
 
 return ExifTool

@@ -13,8 +13,8 @@ final class PanelModel: ObservableObject {
     @Published var group: String?
     var toggle: () -> Void = {}
     var send: (Command) -> Void = { _ in }
-    /// Story für die Auswahl an- oder ausschalten
-    var assign: (String) -> Void = { _ in }
+    /// Story für die Auswahl an- oder ausschalten; true: zuweisen und exportieren
+    var assign: (String, Bool) -> Void = { _, _ in }
     var close: () -> Void = {}
 
     var canApply: Bool { state.change > 0 && !state.busy && !stale && !waiting }
@@ -100,14 +100,23 @@ private struct StoryRow: View {
     static let height: CGFloat = 26
     let story: Story
     let total: Int
-    let action: () -> Void
+    let exporting: Bool
+    /// true: zuweisen und exportieren
+    let action: (Bool) -> Void
     private var icon: String {
         if story.count == 0 || total == 0 { return "square" }
         return story.count >= total ? "checkmark.square.fill" : "minus.square.fill"
     }
     private var part: Bool { story.count > 0 && story.count < total }
     var body: some View {
-        Button(action: action) {
+        HStack(spacing: 4) {
+            assignButton
+            IconButton(icon: "square.and.arrow.up", label: "\(story.name) zuweisen und mit WNE Social Media exportieren") { action(true) }
+                .disabled(exporting).opacity(exporting ? 0.4 : 1)
+        }
+    }
+    private var assignButton: some View {
+        Button { action(false) } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 14)).foregroundColor(icon == "square" ? .white.opacity(0.45) : gold)
                 Text(story.name).font(.system(size: 12)).foregroundColor(.white.opacity(0.9)).lineLimit(1)
@@ -126,7 +135,8 @@ private struct StoryRow: View {
 private struct StoryList: View {
     let stories: [Story]
     let total: Int
-    let assign: (String) -> Void
+    let exporting: Bool
+    let assign: (String, Bool) -> Void
     /// aufgeklappter Bereich
     let open: String?
     let toggle: (String) -> Void
@@ -147,7 +157,7 @@ private struct StoryList: View {
                     if !group.isEmpty { header(group) }
                     if group.isEmpty || group == open {
                         ForEach(stories.filter { $0.group == group }) { story in
-                            StoryRow(story: story, total: total) { assign(story.name) }
+                            StoryRow(story: story, total: total, exporting: exporting) { assign(story.name, $0) }
                                 .padding(.leading, group.isEmpty ? 0 : 18)
                         }
                     }
@@ -254,13 +264,15 @@ struct PanelView: View {
             HStack {
                 Text("Stories").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
                 Spacer()
-                if s.total > 0 && !s.stories.isEmpty {
+                if !s.export.isEmpty {
+                    Text(s.export).font(.system(size: 11)).foregroundColor(gold)
+                } else if s.total > 0 && !s.stories.isEmpty {
                     Text(s.noStory == 0 ? "alle zugewiesen" : "\(s.noStory) ohne Story")
                         .font(.system(size: 11)).foregroundColor(.white.opacity(0.6))
                 }
             }
             if s.storyNote.isEmpty {
-                StoryList(stories: s.stories, total: s.total, assign: { model.assign($0) }, open: model.group) {
+                StoryList(stories: s.stories, total: s.total, exporting: !s.export.isEmpty, assign: { model.assign($0, $1) }, open: model.group) {
                     model.group = model.group == $0 ? nil : $0
                 }
                 .disabled(!model.canAssign)

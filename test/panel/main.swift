@@ -122,7 +122,7 @@ settle()
 panel.setContentSize(view.fittingSize)
 settle()
 var assigned: [String] = []
-model.assign = { assigned.append($0) }
+model.assign = { assigned.append(($1 ? "Export " : "") + $0) }
 let row = at(80, view.fittingSize.height - 14 - 28 - 21 - 26 * 1.5)
 event(.leftMouseDown, row); event(.leftMouseUp, row)
 check(assigned == ["Hinter der Bühne = Team"], "Klick auf Story: \(assigned)")
@@ -144,6 +144,16 @@ check(model.group == "B" && assigned.count == 1, "Bereich aufgeklappt: \(model.g
 let inside = at(80, below - 26 * 0.5)
 event(.leftMouseDown, inside); event(.leftMouseUp, inside)
 check(assigned.last == "y", "Story im Bereich: \(assigned)")
+let share = at(290 - 14 - 10, below - 26 * 0.5)
+event(.leftMouseDown, share); event(.leftMouseUp, share)
+check(assigned.last == "Export y", "Zuweisen und exportieren: \(assigned)")
+model.state = PanelState(text: "total=3\nexport=Exportiert 1 von 3\ngroup=A\nstory=0|x\ngroup=B\nstory=0|y\nEND")!
+settle()
+let before = assigned.count
+event(.leftMouseDown, share); event(.leftMouseUp, share)
+check(model.state.export == "Exportiert 1 von 3" && assigned.count == before, "kein zweiter Export gleichzeitig")
+event(.leftMouseDown, inside); event(.leftMouseUp, inside)
+check(assigned.last == "y" && assigned.count == before + 1, "Zuweisen geht während des Exports")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -178,6 +188,7 @@ if CommandLine.arguments.count > 1 {
     draw("10-stories", s + "total=24\nnoStory=5\nstory=12|Lichterfahrt\nstory=0|Plätzchen\nstory=24|Baumschmücken\nstory=7|Hinter der Bühne\nEND")
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
+    draw("18-export", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\nexport=Exportiert 3 von 8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("14-klein-ohne", "icon=ok\ntotal=1\nnoStory=1\npresetIcon=ok\nstory=0|x\nEND", compact: true)
     draw("15-klein-teils", "icon=ok\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
     draw("16-klein-beides", "icon=warn\nchange=9\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)

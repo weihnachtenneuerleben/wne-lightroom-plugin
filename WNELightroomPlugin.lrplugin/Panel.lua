@@ -18,6 +18,7 @@ local LrPathUtils = import 'LrPathUtils'
 local LrPrefs = import 'LrPrefs'
 local LrTasks = import 'LrTasks'
 
+local Export = require 'Export'
 local Files = require 'Files'
 local IsoPhotos = require 'IsoPhotos'
 local IsoRules = require 'IsoRules'
@@ -53,7 +54,7 @@ local NUMBER = { change = true, fresh = true, total = true, noStory = true }
 --- Stand als Text für die Leiste
 function Panel.encode(s)
 	local lines = {}
-	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'busy', 'hidden' } do
+	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'export', 'busy', 'hidden' } do
 		local v = s[k]
 		if v == true then v = 1 elseif not v then v = NUMBER[k] and 0 or '' end
 		lines[#lines + 1] = k .. '=' .. tostring(v):gsub('[\r\n]+', ' ')
@@ -322,6 +323,31 @@ local function loop()
 		end
 		return 'tags'
 	end
+	-- Story zuweisen und dieselben Fotos exportieren. Der Export läuft neben der
+	-- Schleife, damit die Leiste weiter antwortet.
+	function commands.export(name)
+		local photos = selected()
+		local story
+		for _, s in ipairs(stories) do if s.name == name then story = s end end
+		if not story or #photos == 0 or state.export ~= '' then return 'tags' end
+		local settings, err = Export.settings()
+		if not settings then
+			-- im Fenster lassen sich Name und Presets gleich nachholen
+			LrDialogs.showBezel(err == 'name' and 'Bitte zuerst deinen Namen eintragen' or err)
+			return commands.presets()
+		end
+		if not Stories.ensure(catalog, photos, stories, story) then
+			LrDialogs.showBezel('Nicht exportiert, Lightroom ist beschäftigt')
+			return 'tags'
+		end
+		state.export = 'Export startet …'
+		LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginExport', function(context)
+			context:addCleanupHandler(function() state.export = '' end)
+			LrDialogs.attachErrorDialogToFunctionContext(context)
+			Export.run(context, photos, settings, function(i, n) state.export = 'Exportiert ' .. i .. ' von ' .. n end)
+		end)
+		return 'tags'
+	end
 	function commands.preview()
 		-- ohne Auswahl nähme das Fenster den ganzen Filmstreifen
 		if catalog:getTargetPhoto() then window('IsoWindow') end
@@ -418,7 +444,7 @@ function Panel.open()
 		return
 	end
 	running = true
-	state = { presetIcon = 'wait', presetText = 'Prüfe Presets …', hidden = false }
+	state = { presetIcon = 'wait', presetText = 'Prüfe Presets …', hidden = false, export = '' }
 	LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginPanel', function(context)
 		context:addCleanupHandler(function() running = false end)
 		LrDialogs.attachErrorDialogToFunctionContext(context)

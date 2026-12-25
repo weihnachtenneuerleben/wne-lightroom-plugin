@@ -79,8 +79,9 @@ end
 --- Was ein Klick ändert: Haben alle Fotos die Story, wird sie entfernt, sonst
 --- bekommen sie alle. Gibt 'add' oder 'remove' und je Foto die Stichwörter
 --- zurück (nil = Foto bleibt). Was eine andere Story des Fotos braucht, bleibt.
-function Stories.plan(stories, story, tags)
-	local sets, all = {}, #tags > 0
+--- keep: nur ergänzen, nie entfernen
+function Stories.plan(stories, story, tags, keep)
+	local sets, all = {}, #tags > 0 and not keep
 	for i, t in ipairs(tags) do
 		sets[i] = wordSet(t)
 		if not has(story, sets[i]) then all = false end
@@ -107,8 +108,8 @@ end
 
 --- Story für die Fotos an- oder ausschalten, ein Rückgängig-Schritt.
 --- Gibt 'add' oder 'remove' und die Anzahl geänderter Fotos zurück.
-function Stories.toggle(catalog, photos, stories, story)
-	local what, changes = Stories.plan(stories, story, Stories.read(catalog, photos))
+function Stories.toggle(catalog, photos, stories, story, keep)
+	local what, changes = Stories.plan(stories, story, Stories.read(catalog, photos), keep)
 	local n = 0
 	if not next(changes) then return what, n end
 	catalog:withWriteAccessDo('Story: ' .. story.name, function()
@@ -131,6 +132,13 @@ function Stories.toggle(catalog, photos, stories, story)
 		end
 	end, { timeout = 300 })
 	return what, n
+end
+
+--- Story allen Fotos geben, ohne je etwas zu entfernen. Gibt zurück, ob sie
+--- danach wirklich alle haben (Lightroom kann beschäftigt sein).
+function Stories.ensure(catalog, photos, stories, story)
+	Stories.toggle(catalog, photos, stories, story, true)
+	return next((select(2, Stories.plan(stories, story, Stories.read(catalog, photos), true)))) == nil
 end
 
 return Stories
