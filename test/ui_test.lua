@@ -1,5 +1,5 @@
 -- Läuft die Fenster und die Prüfung beim Start gegen ein nachgebautes Lightroom:
--- lua test/ui_test.lua (aus dem Repo-Ordner). Ersetzt keinen Test in Lightroom.
+-- lua test/ui_test.lua [windows] (aus dem Repo-Ordner). Ersetzt keinen Test in Lightroom.
 local PLUGIN = 'WNEPresetSync.lrplugin'
 package.path = PLUGIN .. '/?.lua;' .. package.path
 local n = 0
@@ -24,7 +24,12 @@ local onSleep, opened, launch = nil, 0, 0
 local PKG, PLUGIN_TAG = '2030.1.1', 'v0.0.1'
 local target, targets, applied = nil, {}, 0
 
-MAC_ENV = true
+local WIN = arg[1] == 'windows'
+if WIN then WIN_ENV = true else MAC_ENV = true end
+-- Ordner von Adobe: Application Support bzw. %APPDATA%
+local ADOBE = HOME .. (WIN and '/AppData/Roaming/Adobe' or '/Library/Application Support/Adobe')
+local getenv = os.getenv
+os.getenv = function(k) if k == 'APPDATA' then return WIN and HOME .. '/AppData/Roaming' or nil end return getenv(k) end
 _PLUGIN = { path = PLUGIN, resourceId = function(_, x) return x end }
 
 local function props()
@@ -122,8 +127,8 @@ local function has(view, part) return table.concat(texts(view), '\n'):find(part,
 local function said(part) return table.concat(dialogs, '\n'):find(part, 1, true) ~= nil end
 local function start() dialogs, window = {}, nil dofile(PLUGIN .. '/Init.lua') end
 local function open() dialogs, window = {}, nil dofile(PLUGIN .. '/MainDialog.lua') end
-local WNE = HOME .. '/Library/Application Support/Adobe/CameraRaw/Settings/WNE/WNE farbe.xmp'
-local SOCIAL = HOME .. '/Library/Application Support/Adobe/Lightroom/Export Presets/WNE/WNE Social Media.lrtemplate'
+local WNE = ADOBE .. '/CameraRaw/Settings/WNE/WNE farbe.xmp'
+local SOCIAL = ADOBE .. '/Lightroom/Export Presets/WNE/WNE Social Media.lrtemplate'
 
 local ok, err = pcall(function()
 	-- Start ohne Internet: still, kein Rückfall auf ältere Pakete
@@ -178,7 +183,7 @@ local ok, err = pcall(function()
 	prefs.startNotice = nil
 	start()
 	eq(read(WNE):find('alt -->', 1, true), nil, 'aktualisiert')
-	eq(sh('grep -rl "alt -->" ' .. q(HOME .. '/Library/Application Support/Adobe/Lightroom/WNE Preset Sync/Backup')) ~= '', true, 'Backup')
+	eq(sh('grep -rl "alt -->" ' .. q(ADOBE .. '/Lightroom/WNE Preset Sync/Backup')) ~= '', true, 'Backup')
 
 	-- abgeschaltet
 	prefs.startCheck, prefs.startNotice = false, nil
@@ -200,7 +205,7 @@ local ok, err = pcall(function()
 	eq(requests, 0, 'keine Abfrage innerhalb von 6 Stunden')
 	online = false
 	eq(Source.load().version, PKG, 'offline: Zwischenspeicher neuer')
-	local root = HOME .. '/Library/Application Support/Adobe/Lightroom/WNE Preset Sync/Paket/'
+	local root = ADOBE .. '/Lightroom/WNE Preset Sync/Paket/'
 	os.rename(root .. PKG, root .. '2020.1.1')
 	f = io.open(root .. 'aktuell.txt', 'wb') f:write('2020.1.1') f:close()
 	eq(Source.load().source, 'bundled', 'offline: mitgeliefertes Paket neuer')
@@ -234,6 +239,21 @@ local ok, err = pcall(function()
 	target = photo
 	dofile(PLUGIN .. '/IsoDialog.lua')
 	eq(has(window, '1 Foto ausgewählt'), true, 'Auswahl benannt')
+
+	-- Datumsstichwort: auf beiden Systemen verfügbar
+	eq(require('ExifTool').available(), true, 'ExifTool da')
+
+	if WIN then
+		-- Mac-Teile melden sich ab, statt etwas zu starten
+		dialogs = {}
+		dofile(PLUGIN .. '/PanelMenu.lua')
+		eq(said('nur auf dem Mac'), true, 'Leiste: Hinweis unter Windows')
+		eq(opened, 0, 'Leiste: nichts gestartet')
+		local Update = require 'Update'
+		Update.isGitCheckout = function() return false end
+		eq(Update.canInstallHere(), false, 'Update von Hand')
+		return
+	end
 
 	-- Leiste: hier spielt der Test das Mac-Programm und klickt über befehl.txt
 	local lum, broken = 0, false

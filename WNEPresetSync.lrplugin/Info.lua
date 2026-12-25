@@ -36,5 +36,5 @@ return {
 		{ title = 'WNE Datumsstichwort', file = 'DateKeywordFilter.lua', id = 'datumsstichwort' },
 	},
 
-	VERSION = { major = 0, minor = 12, revision = 3, build = 0 },
+	VERSION = { major = 0, minor = 13, revision = 0, build = 0 },
 }

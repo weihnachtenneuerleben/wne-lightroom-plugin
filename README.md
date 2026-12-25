@@ -54,7 +54,7 @@ Unten im Fenster steht, welches Paket gerade gilt.
 
 Das Plugin bringt die Nachbearbeitungsaktion **WNE Datumsstichwort** mit (Export-Dialog, links unter „Nachbearbeitungsaktionen“). Sie schreibt das Aufnahmedatum als Stichwort `JJJJMMTT`, z. B. `20261210`, in jede exportierte Datei, zusätzlich zu den vorhandenen Stichwörtern und ohne Doppel.
 
-Dafür liegt [ExifTool](https://exiftool.org/) von Phil Harvey im Plugin (Ordner `exiftool`, läuft mit dem Perl von macOS). Nur macOS.
+Dafür liegt [ExifTool](https://exiftool.org/) von Phil Harvey im Plugin (Ordner `exiftool`). Auf dem Mac läuft sie mit dem Perl von macOS, unter Windows (64 Bit) mit dem mitgelieferten im Ordner `perl-windows`. Der entsteht mit `sh tools/update-perl-windows.sh`. In Lightroom unter Windows noch nicht getestet.
 
 ## Rauschreduzierung nach ISO
 
@@ -94,8 +94,12 @@ GitHub holt dann das neueste Preset-Paket, führt die Tests aus (Lua 5.1 wie in 
 lua test/logic_test.lua
 lua test/iso_test.lua
 lua test/ui_test.lua
+lua test/ui_test.lua windows
+sh test/exiftool_test.sh
 ```
+
+`ui_test.lua windows` stellt Lightroom unter Windows nach. `exiftool_test.sh` schreibt das Datumsstichwort wirklich in Dateien; GitHub führt es auch auf einem Windows-Rechner aus.
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). Die mitgelieferte ExifTool steht unter der Lizenz von Perl (siehe `WNEPresetSync.lrplugin/exiftool/README`).
+MIT, siehe [LICENSE](LICENSE). Die mitgelieferte ExifTool steht unter der Lizenz von Perl (siehe `WNEPresetSync.lrplugin/exiftool/README`), ebenso das Perl für Windows (Lizenzen in `WNEPresetSync.lrplugin/perl-windows`).
