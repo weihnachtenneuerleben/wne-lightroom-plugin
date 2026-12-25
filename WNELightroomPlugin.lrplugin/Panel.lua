@@ -25,6 +25,7 @@ local Look = require 'Look'
 local PresetLogic = require 'PresetLogic'
 local Report = require 'Report'
 local Source = require 'Source'
+local Stories = require 'Stories'
 local Sync = require 'Sync'
 
 local Panel = {
@@ -47,22 +48,35 @@ function Panel.folder()
 	return Files.join(Files.appData(), { 'Adobe', 'Lightroom', 'WNE Lightroom Plugin', 'Leiste' })
 end
 
+local NUMBER = { change = true, fresh = true, total = true, noStory = true }
+
 --- Stand als Text für die Leiste
 function Panel.encode(s)
 	local lines = {}
-	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'busy', 'hidden' } do
+	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'busy', 'hidden' } do
 		local v = s[k]
-		if v == true then v = 1 elseif not v then v = (k == 'change' or k == 'fresh') and 0 or '' end
+		if v == true then v = 1 elseif not v then v = NUMBER[k] and 0 or '' end
 		lines[#lines + 1] = k .. '=' .. tostring(v):gsub('[\r\n]+', ' ')
+	end
+	-- je Story: Anzahl der ausgewählten Fotos, Name
+	local group = ''
+	for _, story in ipairs(s.stories or {}) do
+		if story.group ~= group then
+			group = story.group
+			lines[#lines + 1] = 'group=' .. group
+		end
+		lines[#lines + 1] = 'story=' .. story.count .. '|' .. story.name
 	end
 	lines[#lines + 1] = 'END'
 	return table.concat(lines, '\n') .. '\n'
 end
 
---- Befehlsdatei lesen: Kennung, Befehl; nil, wenn keiner da oder halb geschrieben
+--- Befehlsdatei lesen: Kennung, Befehl, evtl. Angabe (Name der Story); nil, wenn keiner da oder halb geschrieben
 function Panel.decode(text)
 	if not text then return nil end
-	return text:match('^([%w%-]+)\n(%a+)\nEND\n$')
+	local id, name = text:match('^([%w%-]+)\n(%a+)\nEND\n$')
+	if id then return id, name end
+	return text:match('^([%w%-]+)\n(%a+)\n([^\n]+)\nEND\n$')
 end
 
 local function loop()
@@ -207,7 +221,61 @@ local function loop()
 		return recheck(places)
 	end
 
-	local dirty = true
+	-- Stories: Stichwörter der Auswahl merken, getrennt von der Entwicklung
+	local stories, storyText = {}, nil
+	local tagged, tags, tagSamples, nextTag = {}, {}, {}, 1
+	local function showStories()
+		local counts, none = Stories.count(stories, tags)
+		state.stories, state.total, state.noStory = {}, #tagged, none
+		for i, s in ipairs(stories) do state.stories[i] = { name = s.name, group = s.group, count = counts[i] } end
+		publish()
+	end
+	-- Liste neu lesen, wenn sich die Datei geändert hat
+	local function loadStories()
+		local text = Files.readAll(LrPathUtils.child(LrPathUtils.parent(folder), 'stories.txt'))
+			or Files.readAll(LrPathUtils.child(_PLUGIN.path, 'stories.txt')) or ''
+		if text == storyText then return end
+		storyText = text
+		local list, err = Stories.parse(text)
+		stories, state.storyNote = list or {}, err or ''
+		showStories()
+	end
+	local function readTags(photos)
+		local new, known, hits = Stories.read(catalog, photos), {}, {}
+		for i, p in ipairs(tagged) do known[p.localIdentifier] = tags[i] end
+		for i, p in ipairs(photos) do
+			local old = known[p.localIdentifier]
+			if old and old ~= new[i] then hits[#hits + 1] = i end
+		end
+		-- wie bei samples: hier würde auch Rückgängig etwas ändern
+		if #hits > 0 then tagSamples = { hits[1], hits[#hits] } elseif #photos ~= #tagged then tagSamples = {} end
+		tagged, tags, nextTag = photos, new, 1
+		showStories()
+	end
+	-- einige Fotos erneut ansehen; true, wenn sich Stichwörter geändert haben
+	local function tagsChanged(places)
+		local photos = {}
+		for i, at in ipairs(places) do photos[i] = tagged[at] end
+		if #photos == 0 then return false end
+		for i, t in ipairs(Stories.read(catalog, photos)) do
+			if t ~= tags[places[i]] then return true end
+		end
+		return false
+	end
+	local function glanceTags()
+		local places = {}
+		for _, at in ipairs(tagSamples) do if tagged[at] then places[#places + 1] = at end end
+		return tagsChanged(places)
+	end
+	local function sweepTags()
+		local places = {}
+		for at = nextTag, math.min(#tagged, nextTag + PART - 1) do places[#places + 1] = at end
+		nextTag = nextTag + PART
+		if nextTag > #tagged then nextTag = 1 end
+		return tagsChanged(places)
+	end
+
+	local dirty, tagsDirty = true, true
 	-- Fenster des Plugins öffnen; solange ist die Leiste ausgeblendet
 	local function window(module, after)
 		state.hidden = true
@@ -241,6 +309,19 @@ local function loop()
 				or n == 1 and '1 Foto bearbeitet' or n .. ' Fotos bearbeitet')
 		end
 	end
+	-- Story für die Auswahl an- oder ausschalten. Die Entwicklung bleibt gleich,
+	-- deshalb danach nur die Stichwörter neu lesen.
+	function commands.story(name)
+		local photos = selected()
+		for _, s in ipairs(stories) do
+			if s.name == name and #photos > 0 then
+				local what, n = Stories.toggle(catalog, photos, stories, s)
+				LrDialogs.showBezel(n == 0 and 'Nichts geändert, Lightroom ist beschäftigt'
+					or (n == 1 and '1 Foto' or n .. ' Fotos') .. (what == 'add' and ': ' .. name or ' nicht mehr bei ' .. name))
+			end
+		end
+		return 'tags'
+	end
 	function commands.preview()
 		-- ohne Auswahl nähme das Fenster den ganzen Filmstreifen
 		if catalog:getTargetPhoto() then window('IsoWindow') end
@@ -256,7 +337,7 @@ local function loop()
 	end
 
 	local lastSig, seenSig, alive, aliveAt, lastId = nil, nil, nil, 0, nil
-	local glancedAt, sweptAt = 0, 0
+	local glancedAt, sweptAt, tagSig = 0, 0, nil
 	while true do
 		round = round + 1
 		if Files.readAll(path('besitzer.txt')) ~= owner then return end
@@ -264,7 +345,7 @@ local function loop()
 		if beat ~= alive then alive, aliveAt = beat, round end
 		if round - aliveAt > GONE then return end
 
-		local id, name = Panel.decode(Files.readAll(path('befehl.txt')))
+		local id, name, argument = Panel.decode(Files.readAll(path('befehl.txt')))
 		if id and id ~= lastId then
 			lastId = id
 			LrFileUtils.delete(path('befehl.txt'))
@@ -272,10 +353,11 @@ local function loop()
 			if commands[name] then
 				state.busy = true
 				publish()
-				local ok, err = LrTasks.pcall(commands[name])
+				local ok, err = LrTasks.pcall(commands[name], argument)
 				state.busy = false
 				if not ok then LrDialogs.message('Leiste', tostring(err), 'critical') end
-				dirty = true
+				tagsDirty = true
+				if err ~= 'tags' then dirty = true end
 			end
 		end
 
@@ -285,12 +367,21 @@ local function loop()
 				reload = false
 				load()
 			end
+			if (round - 1) % SWEEP == 0 then loadStories() end
 			local t = LrDate.currentTime()
 			local photos = selected()
 			local sig = signature(photos)
 			-- erst prüfen, wenn die Auswahl eine Runde lang gleich bleibt
 			local settled = sig == seenSig or #photos <= 1
 			seenSig = sig
+			-- vor der Entwicklung: geht schneller, die Stories stehen gleich da
+			if settled and (tagsDirty or sig ~= tagSig) then
+				readTags(photos)
+				tagSig, tagsDirty = sig, false
+			elseif settled then
+				if round % GLANCE == 0 then tagsDirty = glanceTags() end
+				if not tagsDirty and round % SWEEP == 0 then tagsDirty = sweepTags() end
+			end
 			if settled and not dirty and sig == lastSig then
 				if round - glancedAt >= GLANCE then
 					glancedAt = round

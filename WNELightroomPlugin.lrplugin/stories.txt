@@ -1,0 +1,19 @@
+# Stories zum Zuweisen in der Leiste (Prototyp, erfundene Beispiele).
+# Die eigene Liste liegt außerhalb des Plugins und geht vor:
+#   ~/Library/Application Support/Adobe/Lightroom/WNE Lightroom Plugin/stories.txt
+#
+# [Bereich]                          gliedert die Liste, darf fehlen
+# Name | Stichwort, Stichwort, ...   eine Story je Zeile
+#
+# Das erste Stichwort gehört nur zu dieser Story, daran wird sie erkannt.
+# Weitere dürfen sich Stories teilen. Änderungen zeigt die Leiste nach ein paar
+# Sekunden, ohne Neustart.
+
+[Vorbereitung]
+Lichterfahrt     | A-01 Lichterfahrt, Vorbereitung
+Baumschmücken    | A-02 Baumschmücken, Vorbereitung
+Plätzchen        | A-03 Plätzchen, Vorbereitung
+
+[Bühne]
+Chorprobe        | B-01 Chorprobe, Bühne, Musik
+Abschlusskonzert | B-02 Abschlusskonzert, Bühne, Musik

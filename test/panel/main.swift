@@ -26,6 +26,10 @@ bridge.alive()
 let first = file("leiste.txt")
 bridge.alive()
 check(first != nil && first != file("leiste.txt"), "Lebenszeichen ändert sich")
+bridge.send(.story, "Hinter der Bühne")
+check(file("befehl.txt")!.hasSuffix("\nstory\nHinter der Bühne\nEND\n"), "Befehl mit Story")
+let withStories = PanelState(text: "total=24\nnoStory=5\nstory=24|Chorprobe\nstory=7|Hinter der Bühne = Team\nstory=0|Plätzchen\nEND")!
+check(withStories.stories == [Story(name: "Chorprobe", count: 24), Story(name: "Hinter der Bühne = Team", count: 7), Story(name: "Plätzchen", count: 0)] && withStories.total == 24 && withStories.noStory == 5, "Stories gelesen")
 let model = PanelModel()
 model.state = state
 check(model.canApply, "Anpassen möglich")
@@ -97,6 +101,35 @@ check(quiet.short == "Moment …", "eingeklappt, solange geprüft wird")
 quiet.state.icon = "none"
 quiet.state.head = "Nichts anzupassen"
 check(quiet.short == "Nichts anzupassen", "eingeklappt ohne Arbeit")
+check(PanelState(text: "group=A\nstory=1|x\ngroup=B\nstory=0|y\nEND")!.stories.map(\.group) == ["A", "B"], "Bereiche gelesen")
+// Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie)
+model.state = withStories
+settle()
+panel.setContentSize(view.fittingSize)
+settle()
+var assigned: [String] = []
+model.assign = { assigned.append($0) }
+let row = at(80, view.fittingSize.height - 14 - 28 - 21 - 26 * 1.5)
+event(.leftMouseDown, row); event(.leftMouseUp, row)
+check(assigned == ["Hinter der Bühne = Team"], "Klick auf Story: \(assigned)")
+model.state.total = 0
+settle()
+event(.leftMouseDown, row); event(.leftMouseUp, row)
+check(assigned.count == 1, "ohne Auswahl gesperrt")
+// Bereich aufklappen, dann die Story darin anklicken
+let grouped = PanelState(text: "total=3\ngroup=A\nstory=0|x\ngroup=B\nstory=0|y\nEND")!
+model.state = grouped
+settle()
+panel.setContentSize(view.fittingSize)
+settle()
+// drei Zeilen hoch: A, B und Platz für eine aufgeklappte Story
+let below = view.fittingSize.height - 14 - 28 - 21
+let heading = at(80, below - 26 * 1.5)
+event(.leftMouseDown, heading); event(.leftMouseUp, heading)
+check(model.group == "B" && assigned.count == 1, "Bereich aufgeklappt: \(model.group ?? "-")")
+let inside = at(80, below - 26 * 0.5)
+event(.leftMouseDown, inside); event(.leftMouseUp, inside)
+check(assigned.last == "y", "Story im Bereich: \(assigned)")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -111,11 +144,12 @@ for (x, y) in [(10.0, 850.0), (1360, 850), (1360, 10), (10, 10), (685, 850)] {
 }
 
 if CommandLine.arguments.count > 1 {
-    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false) {
+    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false, group: String? = nil) {
         let m = PanelModel()
         m.state = PanelState(text: t)!
         m.stale = stale
         m.compact = compact
+        m.group = group
         let v = NSHostingView(rootView: PanelView(model: m))
         v.frame = NSRect(origin: .zero, size: v.fittingSize)
         let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -126,6 +160,11 @@ if CommandLine.arguments.count > 1 {
         try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(name + ".png"))
     }
     draw("1-anpassen", text)
+    let s = "icon=ok\nhead=Rauschreduzierung passt\nsub=24 Fotos ausgewählt\nchange=0\npresetIcon=ok\npresetText=Presets aktuell\n"
+    draw("10-stories", s + "total=24\nnoStory=5\nstory=12|Lichterfahrt\nstory=0|Plätzchen\nstory=24|Baumschmücken\nstory=7|Hinter der Bühne\nEND")
+    draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
+    draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
+    draw("12-fehler", s + "storyNote=stories.txt Zeile 9 unlesbar\nEND")
     draw("2-passt", "icon=ok\nhead=Rauschreduzierung passt\nsub=24 Fotos ausgewählt\nchange=0\npresetIcon=warn\npresetText=2 Presets veraltet oder fehlen\nEND")
     draw("3-lang", "icon=warn\nhead=1284 Fotos brauchen Rauschreduzierung\nsub=2855 Fotos ausgewählt, 812 übersprungen (700 kein Raw, 112 ohne passende Regel)\nchange=1284\npresetIcon=error\npresetText=Kein Preset-Paket\nEND")
     draw("4-stumm", text, stale: true)

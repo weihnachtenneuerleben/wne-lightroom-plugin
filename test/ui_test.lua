@@ -107,8 +107,10 @@ local mods = {
 		getTargetPhoto = function() return target end,
 		getTargetPhotos = function() return targets end,
 		batchGetRawMetadata = function(_, list) local o = {} for _, p in ipairs(list) do o[p] = p.raw end return o end,
-		batchGetFormattedMetadata = function(_, list) local o = {} for _, p in ipairs(list) do o[p] = p.fmt end return o end,
-		createKeyword = function() return {} end,
+		batchGetFormattedMetadata = function(_, list) local o = {} for _, p in ipairs(list) do
+			o[p] = { cameraMake = p.fmt.cameraMake, cameraModel = p.fmt.cameraModel, keywordTags = table.concat(p.words or {}, ', ') }
+		end return o end,
+		createKeyword = function(_, name) return { name = name, getName = function() return name end } end,
 		withWriteAccessDo = function(_, _, fn) fn() end,
 	} end },
 }
@@ -433,6 +435,66 @@ local ok, err = pcall(function()
 		end,
 		rest, rest,
 		function() eq(shows('fresh=250\n'), true, 'farbe: Rückgängig bemerkt') end,
+	}
+	-- Stories: zuweisen, mehrere je Foto, entfernen, Rückgängig
+	local wrote = 0
+	for _, p in ipairs(many) do
+		p.words = { 'Privat' }
+		function p:addKeyword(k) wrote = wrote + 1 self.words[#self.words + 1] = k.name end
+		function p:removeKeyword(k)
+			for i, w in ipairs(self.words) do if w == k.name then table.remove(self.words, i) break end end
+		end
+		function p:getRawMetadata(key)
+			if key ~= 'keywords' then return false end
+			local o = {}
+			for i, w in ipairs(self.words) do o[i] = { name = w, getName = function() return w end } end
+			return o
+		end
+	end
+	local function words(i) return table.concat(many[i].words, '+') end
+	local function assign(name) clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\nstory\n' .. name .. '\nEND\n') end
+	play {
+		rest,
+		function()
+			eq(shows('story=0|Chorprobe\n'), true, 'Story: Liste angezeigt')
+			eq(shows('noStory=257\n'), true, 'Story: ohne Story gezählt')
+			eq(shows('group=Bühne\nstory=0|Chorprobe\n'), true, 'Story: Bereich davor')
+			assign('Chorprobe')
+		end,
+		function()
+			eq(words(257), 'Privat+B-01 Chorprobe+Bühne+Musik', 'Story: Stichwörter gesetzt')
+			eq(shows('story=257|Chorprobe\n'), true, 'Story: alle zugewiesen')
+			eq(shows('noStory=0\n'), true, 'Story: keine übrig')
+			assign('Abschlusskonzert')
+		end,
+		function()
+			eq(words(1), 'Privat+B-01 Chorprobe+Bühne+Musik+B-02 Abschlusskonzert', 'Story: zweite dazu, Musik nicht doppelt')
+			assign('Chorprobe')
+		end,
+		function()
+			eq(words(1), 'Privat+Bühne+Musik+B-02 Abschlusskonzert', 'Story: entfernt, was andere brauchen bleibt')
+			eq(shows('story=0|Chorprobe\n'), true, 'Story: Anzeige danach')
+			for _, p in ipairs(many) do p.words = { 'Privat' } end -- Cmd+Z
+		end,
+		rest, rest,
+		function()
+			eq(shows('noStory=257\n'), true, 'Story: Rückgängig bemerkt')
+			wrote = 0
+			-- eigene Liste geht vor und wirkt ohne Neustart
+			write('../stories.txt', 'Eigene | Eigene Story\n')
+			assign('Gibt es nicht')
+		end,
+		function()
+			eq(wrote, 0, 'Story: unbekannter Name ändert nichts')
+			target = nil
+		end,
+		rest, rest, rest, rest,
+		function()
+			eq(shows('story=0|Eigene\n') and not shows('Chorprobe'), true, 'Story: eigene Liste')
+			eq(shows('total=0\n'), true, 'Story: ohne Auswahl gesperrt')
+			assign('Eigene')
+		end,
+		function() eq(wrote, 0, 'Story: ohne Auswahl nichts geändert') end,
 	}
 	targets, target = { photo }, photo
 	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
