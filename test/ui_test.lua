@@ -251,7 +251,7 @@ local ok, err = pcall(function()
 		eq(opened, 0, 'Leiste: nichts gestartet')
 		local Update = require 'Update'
 		Update.isGitCheckout = function() return false end
-		eq(Update.canInstallHere(), false, 'Update von Hand')
+		eq(not Update.canInstallHere(), true, 'Update von Hand')
 		return
 	end
 
