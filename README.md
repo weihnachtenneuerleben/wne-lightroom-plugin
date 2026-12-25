@@ -81,7 +81,8 @@ Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltex
 
 1. Version in `WNELightroomPlugin.lrplugin/Info.lua` erhöhen (und in `test/logic_test.lua`).
 2. `sh tools/update-presets.sh` holt das neueste Preset-Release nach `presets/` (Rückfall ohne Internet). GitHub macht das beim Release auch selbst, falls es vergessen wurde.
-3. Committen, pushen und einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
+3. Die Änderung über einen Pull Request nach `main` bringen. `main` ist geschützt: Direkt pushen geht nicht, und die Tests müssen grün sein.
+4. Auf dem neuen Stand von `main` einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
 
    ```
    git tag -a v0.8.0 -m "Was sich geändert hat"
