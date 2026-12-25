@@ -86,7 +86,8 @@ final class PanelModel: ObservableObject {
 }
 
 private let night = Color(red: 0.11, green: 0.12, blue: 0.13)
-private let gold = Color(red: 0.87, green: 0.72, blue: 0.45)
+/// WNE-Gold #e3bc65
+private let gold = Color(.sRGB, red: 0xe3 / 255, green: 0xbc / 255, blue: 0x65 / 255)
 
 private func symbol(_ icon: String) -> (String, Color) {
     switch icon {
