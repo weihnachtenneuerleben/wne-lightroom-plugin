@@ -1,9 +1,18 @@
 // Bridge.swift
 // Austausch mit dem Plugin über kleine Textdateien (Gegenstück: Panel.lua).
 //   stand.txt    Plugin -> Leiste: Zeilen "name=wert", letzte Zeile END
-//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, END
+//                (story=Anzahl|Name je Story, davor group=Bereich)
+//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, evtl. Name der Story, END
 //   leiste.txt   Leiste -> Plugin: Lebenszeichen (zählt hoch)
 import Foundation
+
+struct Story: Equatable, Identifiable {
+    let name: String
+    /// so viele der ausgewählten Fotos gehören dazu
+    let count: Int
+    var group = ""
+    var id: String { name }
+}
 
 struct PanelState: Equatable {
     var icon = "wait"
@@ -14,6 +23,11 @@ struct PanelState: Equatable {
     var fresh = 0
     var presetIcon = "wait"
     var presetText = "Prüfe Presets …"
+    var stories: [Story] = []
+    var storyNote = ""
+    /// ausgewählte Fotos, und davon ohne Story
+    var total = 0
+    var noStory = 0
     var busy = false
     var hidden = false
 
@@ -22,6 +36,7 @@ struct PanelState: Equatable {
         var lines = text.components(separatedBy: "\n")
         while lines.last == "" { lines.removeLast() }
         guard lines.last == "END" else { return nil }
+        var group = ""
         for line in lines.dropLast() {
             guard let i = line.firstIndex(of: "=") else { continue }
             let value = String(line[line.index(after: i)...])
@@ -33,6 +48,13 @@ struct PanelState: Equatable {
             case "fresh": fresh = Int(value) ?? 0
             case "presetIcon": presetIcon = value
             case "presetText": presetText = value
+            case "total": total = Int(value) ?? 0
+            case "noStory": noStory = Int(value) ?? 0
+            case "storyNote": storyNote = value
+            case "group": group = value
+            case "story":
+                guard let bar = value.firstIndex(of: "|"), let n = Int(value[..<bar]) else { continue }
+                stories.append(Story(name: String(value[value.index(after: bar)...]), count: n, group: group))
             case "busy": busy = value == "1"
             case "hidden": hidden = value == "1"
             default: break
@@ -42,7 +64,7 @@ struct PanelState: Equatable {
     init() {}
 }
 
-enum Command: String { case apply, look, preview, presets, close }
+enum Command: String { case apply, look, story, preview, presets, close }
 
 final class Bridge {
     let folder: URL
@@ -61,8 +83,8 @@ final class Bridge {
     }
 
     @discardableResult
-    func send(_ command: Command) -> Bool {
-        write("befehl.txt", "\(UUID().uuidString)\n\(command.rawValue)\nEND\n")
+    func send(_ command: Command, _ argument: String? = nil) -> Bool {
+        write("befehl.txt", "\(UUID().uuidString)\n\(command.rawValue)\n\(argument.map { $0 + "\n" } ?? "")END\n")
     }
 
     func alive() {
