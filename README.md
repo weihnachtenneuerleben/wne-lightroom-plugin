@@ -65,6 +65,12 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 - Ist nichts ausgewählt, gilt es für alle Fotos im Filmstreifen; das Fenster sagt das dazu.
 - Übersprungen werden JPEGs, Videos, HDR- und Pano-DNGs und Fotos ohne ISO. Geänderte Fotos bekommen das Stichwort aus der Datei (z. B. `auto-iso-update`).
 
+## Leiste (Prototyp, nur Mac)
+
+Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die beim Arbeiten über Lightroom bleibt. Sie zeigt, wie viele der ausgewählten Fotos Rauschreduzierung brauchen, und den Stand der Presets. **Anpassen** wendet die Regeln direkt an, **Vorschau …** zeigt vorher die Liste. Ohne Auswahl macht die Leiste nichts. Sie lässt sich überall anfassen und verschieben; der Pfeil oben rechts klappt sie zu einer schmalen Zeile ein. Platz und Form merkt sie sich.
+
+Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Es beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Es ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
+
 ## Für die Teamleitung
 
 **Presets ändern:** im Repo [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets), Anleitung dort. Erst ein neues Release kommt bei den Fotografen an.

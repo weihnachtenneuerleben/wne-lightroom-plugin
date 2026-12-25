@@ -29,11 +29,11 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.10.0', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.12.3', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
-	for i, st in ipairs(states) do res[i] = { item = { kind = i == 1 and 'develop' or 'export' }, state = st } end
+	for i, st in ipairs(states) do res[i] = { item = { name = 'P' .. i, kind = i == 1 and 'develop' or 'export' }, state = st } end
 	return { results = res, packageVersion = 'x', changed = false }
 end
 eq(select(2, R.headline(out({ 'current', 'current' }), false, false)), 'Alles aktuell', 'Kopf aktuell')
@@ -92,6 +92,15 @@ eq(L.pluginZipUrl('0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightr
 eq(L.pluginZipUrl("v0.7.0'; rm -rf ~"), nil, 'Zip-Adresse: nichts Fremdes')
 eq(L.pluginZipUrl('v0.7'), nil, 'Zip-Adresse: unvollstaendige Version')
 eq(L.pluginZipUrl(nil), nil, 'Zip-Adresse: kein Tag')
+-- Leiste
+eq((R.selection(nil)), 'none', 'Leiste ohne Auswahl')
+eq(select(2, R.selection({ total = 3, change = 1, same = 1, skip = 1, why = '1 kein Raw' })), '1 Foto braucht Rauschreduzierung', 'Leiste: eins')
+eq(select(3, R.selection({ total = 3, change = 1, same = 1, skip = 1, why = '1 kein Raw' })), '3 Fotos ausgewählt, 1 übersprungen (1 kein Raw)', 'Leiste: Unterzeile')
+eq((R.selection({ total = 2, change = 0, same = 2, skip = 0 })), 'ok', 'Leiste: passt')
+eq(select(2, R.selection({ total = 1, change = 0, same = 0, skip = 1, why = 'x' })), 'Nichts anzupassen', 'Leiste: nur übersprungen')
+eq(select(2, R.presets(out({ 'update', 'install' }), false)), '2 Presets veraltet oder fehlen', 'Leiste: Presets')
+eq((R.presets(out({ 'current', 'error' }), false)), 'error', 'Leiste: Preset-Fehler')
+eq(select(3, R.selection({ total = 1, change = 0, same = 0, skip = 1, why = '1 kein Raw' })), '1 Foto ausgewählt: kein Raw', 'Leiste: ein Foto übersprungen')
 -- Paket-Rückfall
 eq(L.newerPackage('2026.12.10', '2026.12.9'), true, 'Paket neuer, zweistellig')
 eq(L.newerPackage('2026.12.5', '2026.12.6'), false, 'Paket älter')

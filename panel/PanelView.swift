@@ -1,0 +1,171 @@
+// PanelView.swift
+// Aussehen der Leiste
+import SwiftUI
+
+final class PanelModel: ObservableObject {
+    @Published var state = PanelState()
+    @Published var stale = false
+    /// nach einem Klick gesperrt, bis das Plugin antwortet
+    @Published var waiting = false
+    /// eingeklappt: nur eine schmale Zeile
+    @Published var compact = false
+    var toggle: () -> Void = {}
+    var send: (Command) -> Void = { _ in }
+    var close: () -> Void = {}
+
+    var canApply: Bool { state.change > 0 && !state.busy && !stale && !waiting }
+
+    /// Text der eingeklappten Leiste, solange es nichts anzupassen gibt
+    var short: String {
+        if stale { return "Keine Antwort" }
+        if state.busy || waiting { return "Moment …" }
+        switch state.icon {
+        case "ok": return "Passt"
+        case "error": return "Problem"
+        case "none": return state.head
+        default: return "Moment …"
+        }
+    }
+}
+
+private let night = Color(red: 0.11, green: 0.12, blue: 0.13)
+private let gold = Color(red: 0.87, green: 0.72, blue: 0.45)
+
+private func symbol(_ icon: String) -> (String, Color) {
+    switch icon {
+    case "ok": return ("checkmark.circle.fill", Color(red: 0.42, green: 0.75, blue: 0.48))
+    case "warn": return ("exclamationmark.circle.fill", gold)
+    case "error": return ("xmark.octagon.fill", Color(red: 0.90, green: 0.42, blue: 0.38))
+    case "none": return ("minus.circle", Color.white.opacity(0.45))
+    default: return ("ellipsis.circle", Color.white.opacity(0.45)) // prüft oder wartet
+    }
+}
+
+private struct PillStyle: ButtonStyle {
+    var primary = false
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: primary ? .semibold : .regular))
+            .foregroundColor(primary ? night : .white.opacity(0.9))
+            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: primary ? .infinity : nil)
+            .background(RoundedRectangle(cornerRadius: 7).fill(primary ? gold : Color.white.opacity(0.12)))
+            .contentShape(Rectangle())
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.35)
+    }
+}
+
+/// steht ein- und ausgeklappt gleich und an derselben Stelle
+private struct Brand: View {
+    var body: some View {
+        Text("WNE").font(.system(size: 11, weight: .bold)).kerning(1.5).foregroundColor(gold)
+    }
+}
+
+private struct IconButton: View {
+    let icon: String
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white.opacity(0.5))
+                .frame(width: 20, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
+struct PanelView: View {
+    @ObservedObject var model: PanelModel
+
+    var body: some View {
+        Group {
+            if model.compact { small } else { full }
+        }
+        .background(RoundedRectangle(cornerRadius: 12).fill(night.opacity(0.97)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var small: some View {
+        let s = model.state
+        let main = symbol(model.stale ? "wait" : s.icon)
+        let preset = symbol(s.presetIcon)
+        return HStack(spacing: 8) {
+            Brand().padding(.trailing, 2)
+            Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 14)).help(s.head)
+            if model.canApply {
+                Button("\(s.change) anpassen") { model.send(.apply) }
+                    .buttonStyle(PillStyle(primary: true))
+                    .help(s.head + ". Rückgängig in einem Schritt")
+            } else {
+                Text(model.short).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                    .help(s.head)
+            }
+            if !model.stale && (s.presetIcon == "warn" || s.presetIcon == "error") {
+                Button { model.send(.presets) } label: {
+                    Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
+                        .frame(width: 20, height: 20).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(s.busy || model.waiting)
+                .help(s.presetText).accessibilityLabel(s.presetText)
+            }
+            IconButton(icon: "chevron.down", label: "Leiste ausklappen", action: model.toggle)
+        }
+        .padding(.leading, 14).padding(.trailing, 7)
+        .frame(height: 40)
+        .fixedSize()
+    }
+
+    private var full: some View {
+        let s = model.state
+        let main = symbol(model.stale ? "wait" : s.icon)
+        let preset = symbol(model.stale ? "wait" : s.presetIcon)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 4) {
+                Brand()
+                Spacer()
+                IconButton(icon: "chevron.up", label: "Leiste einklappen", action: model.toggle)
+                IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 15))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.stale ? "Lightroom antwortet nicht" : s.head)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Text(model.stale ? "Falls es so bleibt: Leiste schließen und neu einblenden." : (s.sub.isEmpty ? " " : s.sub))
+                        .font(.system(size: 11)).foregroundColor(.white.opacity(0.6))
+                        .lineLimit(2, reservesSpace: true).help(s.sub)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 8) {
+                Button(s.busy || model.waiting ? "Moment …" : "Anpassen") { model.send(.apply) }
+                    .buttonStyle(PillStyle(primary: true))
+                    .help("Passt die ausgewählten Fotos an, rückgängig in einem Schritt")
+                Button("Vorschau …") { model.send(.preview) }
+                    .buttonStyle(PillStyle())
+                    .help("Zeigt vorher je Foto, was sich ändert")
+            }
+            .disabled(!model.canApply)
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            HStack(spacing: 8) {
+                Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
+                Text(s.presetText).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
+                Spacer()
+                Button("Presets …") { model.send(.presets) }
+                    .buttonStyle(PillStyle())
+                    .disabled(model.stale || s.busy || model.waiting)
+            }
+            .frame(height: 28)
+        }
+        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 14)
+        .frame(width: 290)
+    }
+}
