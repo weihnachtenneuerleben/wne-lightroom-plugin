@@ -15,5 +15,17 @@ jobs:
       - run: lua5.1 test/logic_test.lua
       - run: lua5.1 test/iso_test.lua
       - run: lua5.1 test/ui_test.lua
+      - run: lua5.1 test/ui_test.lua windows
+      - run: sh test/exiftool_test.sh lua5.1
       - name: Syntax aller Plugin-Dateien
         run: for f in WNEPresetSync.lrplugin/*.lua; do luac5.1 -p "$f"; done
+  # Datumsstichwort mit dem mitgelieferten Perl auf einem echten Windows
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: /c/msys64/usr/bin/pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-lua51
+      - run: sh test/exiftool_test.sh "$(ls /c/msys64/ucrt64/bin/lua5*.exe | head -1)"

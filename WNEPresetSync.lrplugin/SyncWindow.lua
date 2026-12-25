@@ -367,7 +367,7 @@ function SyncWindow.open(onClose)
 			extra[#extra + 1] = f:row {
 				spacing = f:label_spacing(),
 				f:picture { value = icon('error') },
-				f:static_text { title = 'Datumsstichwort nicht verfügbar, braucht macOS', fill_horizontal = 1 },
+				f:static_text { title = 'Datumsstichwort nicht verfügbar, bitte das Plugin neu installieren', fill_horizontal = 1 },
 			}
 		end
 		for i, view in ipairs(extra) do table.insert(layout, 1 + i, view) end

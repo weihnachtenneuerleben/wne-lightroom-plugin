@@ -1,0 +1,5 @@
+Perl für Windows (Strawberry Perl, https://strawberryperl.com/), entnommen aus
+exiftool-13.71_64.zip von https://exiftool.org/ (Paket von Oliver Betz).
+Führt unter Windows die ExifTool im Ordner exiftool aus. Unverändert bis auf
+weggelassene Teile, siehe tools/update-perl-windows.sh im Repo.
+Lizenzen: LICENSE und Licenses_Strawberry_Perl.zip

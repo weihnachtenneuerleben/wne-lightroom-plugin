@@ -245,6 +245,9 @@ function PresetLogic.keywordArgs(keyword, path)
 		'-overwrite_original',
 		'-P',
 		'-m',
+		-- Windows: Umlaute im Dateinamen
+		'-charset',
+		'filename=UTF8',
 		'-XMP-dc:Subject-=' .. keyword,
 		'-XMP-dc:Subject+=' .. keyword,
 		'-IPTC:Keywords-=' .. keyword,

@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.12.3', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.13.0', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}

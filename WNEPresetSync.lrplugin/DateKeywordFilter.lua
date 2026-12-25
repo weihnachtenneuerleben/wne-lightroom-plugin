@@ -21,7 +21,7 @@ function Filter.sectionForFilterInDialog(f, _)
 	if ExifTool.available() then
 		text = 'Schreibt das Aufnahmedatum als Stichwort (JJJJMMTT, z. B. 20261210) in jede exportierte Datei. ExifTool ' .. ExifTool.version() .. '.'
 	else
-		text = 'Nicht verfügbar: braucht macOS und die im Plugin mitgelieferte ExifTool.'
+		text = 'Nicht verfügbar: die mitgelieferte ExifTool fehlt im Plugin. Bitte das Plugin neu installieren.'
 	end
 	return {
 		title = 'WNE Datumsstichwort',
