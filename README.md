@@ -69,7 +69,7 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 
 ## Leiste (Prototyp, nur Mac)
 
-Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die beim Arbeiten über Lightroom bleibt. Sie zeigt, wie viele der ausgewählten Fotos Rauschreduzierung brauchen, und den Stand der Presets. **Anpassen** wendet die Regeln direkt an, **Vorschau …** zeigt vorher die Liste. Ohne Auswahl macht die Leiste nichts. Sie lässt sich überall anfassen und verschieben; der Pfeil oben rechts klappt sie zu einer schmalen Zeile ein. Platz und Form merkt sie sich.
+Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die beim Arbeiten über Lightroom bleibt. Sie zeigt, wie viele der ausgewählten Fotos Rauschreduzierung brauchen, und den Stand der Presets. **Anpassen** wendet die Regeln direkt an, **Vorschau …** zeigt vorher die Liste. **farbe + Rauschreduzierung** gibt allen noch unbearbeiteten Raw-Fotos der Auswahl in einem Schritt das Preset „farbe“ und die passende Rauschreduzierung; schon bearbeitete Fotos bleiben, wie sie sind. Die Werte kommen direkt aus dem Preset-Paket, ein neues „farbe“ gilt also ohne Neustart. Ohne Auswahl macht die Leiste nichts. Sie lässt sich überall anfassen und verschieben; der Pfeil oben rechts klappt sie zu einer schmalen Zeile ein. Platz und Form merkt sie sich.
 
 Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Es beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Es ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
 
@@ -81,7 +81,8 @@ Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltex
 
 1. Version in `WNELightroomPlugin.lrplugin/Info.lua` erhöhen (und in `test/logic_test.lua`).
 2. `sh tools/update-presets.sh` holt das neueste Preset-Release nach `presets/` (Rückfall ohne Internet). GitHub macht das beim Release auch selbst, falls es vergessen wurde.
-3. Committen, pushen und einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
+3. Die Änderung über einen Pull Request nach `main` bringen. `main` ist geschützt: Direkt pushen geht nicht, und die Tests müssen grün sein.
+4. Auf dem neuen Stand von `main` einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
 
    ```
    git tag -a v0.8.0 -m "Was sich geändert hat"

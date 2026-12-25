@@ -403,6 +403,37 @@ local ok, err = pcall(function()
 		rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest,
 		function() eq(shows('change=82\n'), true, 'viele Fotos: übrige Änderungen reihum bemerkt') end,
 	}
+	-- ein Klick für farbe und Rauschreduzierung: nur Unbearbeitete, dann Rückgängig
+	local writes = 0
+	for i, p in ipairs(many) do
+		p.lum = 0
+		p.dev = i <= 7 and { Exposure2012 = 1 } or {}
+		function p:getDevelopSettings()
+			local o = { LuminanceSmoothing = self.lum }
+			for k, v in pairs(self.dev) do o[k] = v end
+			return o
+		end
+		function p:applyDevelopSettings(s) writes = writes + 1 self.dev, self.lum = s, s.LuminanceSmoothing or self.lum end
+	end
+	play {
+		rest,
+		function()
+			eq(shows('fresh=250\n'), true, 'farbe: unbearbeitete gezählt')
+			click('look')
+		end,
+		rest,
+		function()
+			eq(writes, 250, 'farbe: ein Schreibvorgang je Foto')
+			eq(many[1].dev.Exposure2012, 1, 'farbe: bearbeitetes Foto bleibt')
+			eq(many[9].dev.Exposure2012, 0.84, 'farbe: Belichtung')
+			eq(many[9].lum > 18, true, 'farbe: Rauschreduzierung mit Zuschlag')
+			eq(shows('fresh=0\n'), true, 'farbe: danach nichts mehr offen')
+			eq(shows('change=7\n'), true, 'farbe: Rauschreduzierung passt bei den neuen')
+			for i = 8, 257 do many[i].dev, many[i].lum = {}, 0 end -- Cmd+Z
+		end,
+		rest, rest,
+		function() eq(shows('fresh=250\n'), true, 'farbe: Rückgängig bemerkt') end,
+	}
 	targets, target = { photo }, photo
 	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
 	before = opened

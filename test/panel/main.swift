@@ -13,9 +13,9 @@ let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UU
 try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 func file(_ n: String) -> String? { try? String(contentsOf: dir.appendingPathComponent(n), encoding: .utf8) }
 
-let text = "icon=warn\nhead=9 Fotos brauchen Rauschreduzierung\nsub=24 Fotos ausgewählt, a=b\nchange=9\npresetIcon=ok\npresetText=Presets aktuell\nbusy=\nhidden=1\nEND\n"
+let text = "icon=warn\nhead=9 Fotos brauchen Rauschreduzierung\nsub=24 Fotos ausgewählt, a=b\nchange=9\nfresh=12\npresetIcon=ok\npresetText=Presets aktuell\nbusy=\nhidden=1\nEND\n"
 let state = PanelState(text: text)!
-check(state.change == 9 && state.sub == "24 Fotos ausgewählt, a=b" && !state.busy && state.hidden, "Stand gelesen")
+check(state.change == 9 && state.fresh == 12 && state.sub == "24 Fotos ausgewählt, a=b" && !state.busy && state.hidden, "Stand gelesen")
 check(PanelState(text: String(text.dropLast(5))) == nil, "halber Stand wird verworfen")
 let bridge = Bridge(folder: dir)
 check(bridge.read() == nil, "ohne Datei kein Stand")
@@ -65,9 +65,12 @@ func drag(_ from: NSPoint, _ dx: CGFloat, _ dy: CGFloat) {
     event(.leftMouseDragged, NSPoint(x: from.x + dx, y: from.y + dy))
     event(.leftMouseUp, NSPoint(x: from.x + dx, y: from.y + dy))
 }
-let apply = NSPoint(x: 80, y: view.fittingSize.height - 14 - 28 - 21 - 14)
+let apply = NSPoint(x: 80, y: view.fittingSize.height - 14 - 28 - 21 - 27 - 10 - 14)
 event(.leftMouseDown, at(apply.x, apply.y)); event(.leftMouseUp, at(apply.x, apply.y))
 check(sent == [.apply], "Klick auf Anpassen: \(sent)")
+event(.leftMouseDown, at(80, apply.y + 37)); event(.leftMouseUp, at(80, apply.y + 37))
+check(sent == [.apply, .look], "Klick auf farbe: \(sent)")
+sent = [.apply]
 var origin = panel.frame.origin
 drag(at(80, 20), 120, -60)
 check(panel.frame.origin == NSPoint(x: origin.x + 120, y: origin.y - 60) && moved == 1, "oben angefasst und verschoben")
@@ -98,7 +101,7 @@ panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
 let area = NSRect(x: 0, y: 0, width: 1500, height: 900)
-let little = NSSize(width: 130, height: 40), large = NSSize(width: 290, height: 190)
+let little = NSSize(width: 130, height: 40), large = NSSize(width: 290, height: 230)
 for (x, y) in [(10.0, 850.0), (1360, 850), (1360, 10), (10, 10), (685, 850)] {
     let small = NSRect(origin: NSPoint(x: x, y: y), size: little)
     let a = Anchor(frame: small, in: area)
