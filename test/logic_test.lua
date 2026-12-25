@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNELightroomPlugin.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.17.0', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.17.1', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -197,10 +197,6 @@ what, plan = Stories.plan(stories, stories[1], { 'Chorprobe, Musik, Privat', 'Ch
 eq(what, 'remove', 'Stories: alle haben sie, also entfernen')
 eq(table.concat(plan[1], '+'), 'Chorprobe+Musik', 'Stories: eigene Stichwörter bleiben')
 eq(table.concat(plan[2], '+'), 'Chorprobe', 'Stories: Musik braucht noch das Konzert')
-what, plan = Stories.plan(stories, stories[1], { 'Chorprobe, Musik', '' }, true)
-eq(what .. '/' .. tostring(plan[1]) .. '/' .. #plan[2], 'add/nil/2', 'Stories: nur ergänzen')
-what, plan = Stories.plan(stories, stories[1], { 'Chorprobe, Musik' }, true)
-eq(what .. '/' .. tostring(next(plan)), 'add/nil', 'Stories: ergänzen entfernt nie')
 
 -- Export-Preset ohne Dialog verwenden
 local tpl = 's = {\n\tid = "X",\n\tvalue = {\n\t\ta = true,\n\t\tb = -0.5,\n\t\tc = "Zitat \\" und \\\\ \\195\\164 {",\n\t\texportFilters = {\n\t\t\t{\n\t\t\t\tid = "x.datumsstichwort",\n\t\t\t},\n\t\t},\n\t\tliste = {\n\t\t\t"eins",\n\t\t\t2,\n\t\t},\n\t\texport_postProcessing = "revealInFinder",\n\t\ttokenCustomString = "ErikaMustermann",\n\t},\n\tversion = 0,\n}'

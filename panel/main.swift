@@ -31,8 +31,8 @@ final class App: NSObject, NSApplicationDelegate {
             self.model.waiting = true
             self.waitingSince = Date()
         }
-        model.assign = { [weak self] story, export in
-            guard let self, self.bridge.send(export ? .export : .story, story) else { return }
+        model.assign = { [weak self] story in
+            guard let self, self.bridge.send(.story, story) else { return }
             self.model.waiting = true
             self.waitingSince = Date()
         }

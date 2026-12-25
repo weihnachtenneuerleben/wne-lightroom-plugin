@@ -323,22 +323,21 @@ local function loop()
 		end
 		return 'tags'
 	end
-	-- Story zuweisen und dieselben Fotos exportieren. Der Export läuft neben der
-	-- Schleife, damit die Leiste weiter antwortet.
-	function commands.export(name)
+	-- Auswahl exportieren, sobald jedes Foto eine Story hat. Der Export läuft
+	-- neben der Schleife, damit die Leiste weiter antwortet.
+	function commands.export()
 		local photos = selected()
-		local story
-		for _, s in ipairs(stories) do if s.name == name then story = s end end
-		if not story or #photos == 0 or state.export ~= '' then return 'tags' end
+		if #photos == 0 or #stories == 0 or state.export ~= '' then return 'tags' end
+		local _, none = Stories.count(stories, Stories.read(catalog, photos))
+		if none > 0 then
+			LrDialogs.showBezel('Nicht exportiert, ' .. (none == 1 and '1 Foto' or none .. ' Fotos') .. ' ohne Story')
+			return 'tags'
+		end
 		local settings, err = Export.settings()
 		if not settings then
 			-- im Fenster lassen sich Name und Presets gleich nachholen
 			LrDialogs.showBezel(err == 'name' and 'Bitte zuerst deinen Namen eintragen' or err)
 			return commands.presets()
-		end
-		if not Stories.ensure(catalog, photos, stories, story) then
-			LrDialogs.showBezel('Nicht exportiert, Lightroom ist beschäftigt')
-			return 'tags'
 		end
 		state.export = 'Export startet …'
 		LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginExport', function(context)

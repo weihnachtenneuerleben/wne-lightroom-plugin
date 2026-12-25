@@ -518,47 +518,44 @@ local ok, err = pcall(function()
 		end,
 		function() eq(wrote, 0, 'Story: ohne Auswahl nichts geändert') end,
 	}
-	-- Zuweisen und exportieren in einem Schritt
+	-- Auswahl exportieren, wenn jedes Foto eine Story hat
 	targets = {}
-	for i = 1, 8 do targets[i] = many[i] many[i].words = { 'Privat' } many[i].getFormattedMetadata = function() return 'DSC' .. i end end
-	target = many[1]
-	many[1].words = { 'Privat', 'Eigene Story' }
+	for i = 1, 8 do targets[i] = many[i] many[i].words = { 'Eigene Story' } many[i].getFormattedMetadata = function() return 'DSC' .. i end end
+	target, many[8].words = many[1], { 'Privat' }
 	local dated, during = 0, nil
 	local ExifTool = require 'ExifTool'
 	local addDate = ExifTool.addDate
 	ExifTool.addDate = function() dated = dated + 1 return true end
-	local function export(name) clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\nexport\n' .. name .. '\nEND\n') end
-	midExport = function(i) if i == 3 then during = words(8) end end
-	revealed, dialogs, failing = 0, {}, nil
+	midExport = function(i) if i == 3 then during = i end end
+	revealed, dialogs, failing, exported = 0, {}, nil, nil
 	play {
 		rest,
-		function() export('Eigene') end,
+		function() click('export') end,
+		function()
+			eq(exported, nil, 'Export: ein Foto ohne Story, also keiner')
+			eq(said('1 Foto ohne Story'), true, 'Export: Grund genannt')
+			many[8].words = { 'Privat', 'Eigene Story' }
+			click('export')
+		end,
 		function()
 			eq(#exported.photosToExport, 8, 'Export: ganze Auswahl')
-			eq(during, 'Privat+Eigene Story', 'Export: Stichwort steht vorher im Katalog')
-			eq(words(1), 'Privat+Eigene Story', 'Export: vorhandene Story bleibt')
+			eq(during, 3, 'Export: läuft durch')
+			eq(words(8), 'Privat+Eigene Story', 'Export: Stichwörter bleiben')
 			eq(exported.exportSettings.LR_tokenCustomString, 'ErikaMustermann', 'Export: Name aus dem Preset')
 			eq(dated, 8, 'Export: Datumsstichwort je Datei')
 			eq(revealed, 1, 'Export: Ordner einmal gezeigt')
 			eq(said('8 Fotos exportiert'), true, 'Export: gemeldet')
 			eq(shows('export=\n'), true, 'Export: danach wieder frei')
 			exported, failing = nil, 2
-			export('Eigene')
+			click('export')
 		end,
 		function()
-			eq(#exported.photosToExport, 8, 'Export: noch einmal, wenn alle die Story haben')
-			eq(words(8), 'Privat+Eigene Story', 'Export: entfernt nie')
+			eq(#exported.photosToExport, 8, 'Export: noch einmal')
 			eq(said('DSC2: Datei fehlt') and said('7 Fotos exportiert, 1 Problem'), true, 'Export: Fehler genannt')
 			exported, failing = nil, nil
-			for i = 1, 8 do many[i].words = {} many[i].addKeyword = function() end end -- Lightroom beschäftigt
-			export('Eigene')
-		end,
-		function()
-			eq(exported, nil, 'Export: ohne Stichwort kein Export')
-			eq(said('Nicht exportiert'), true, 'Export: Grund genannt')
 			local text = read(SOCIAL)
 			local h = io.open(SOCIAL, 'wb') h:write((text:gsub('ErikaMustermann', 'VornameNachname'))) h:close()
-			export('Eigene')
+			click('export')
 		end,
 		function()
 			eq(exported, nil, 'Export: ohne Namen kein Export')

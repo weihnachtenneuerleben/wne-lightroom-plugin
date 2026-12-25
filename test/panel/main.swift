@@ -116,14 +116,14 @@ open.state.icon = "ok"
 open.state.stories = []
 check(open.missing == 0, "ohne Story-Liste kein Hinweis")
 check(PanelState(text: "group=A\nstory=1|x\ngroup=B\nstory=0|y\nEND")!.stories.map(\.group) == ["A", "B"], "Bereiche gelesen")
-// Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie)
+// Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie, Exportieren)
 model.state = withStories
 settle()
 panel.setContentSize(view.fittingSize)
 settle()
 var assigned: [String] = []
-model.assign = { assigned.append(($1 ? "Export " : "") + $0) }
-let row = at(80, view.fittingSize.height - 14 - 28 - 21 - 26 * 1.5)
+model.assign = { assigned.append($0) }
+let row = at(80, view.fittingSize.height - 14 - 28 - 21 - 37 - 26 * 1.5)
 event(.leftMouseDown, row); event(.leftMouseUp, row)
 check(assigned == ["Hinter der Bühne = Team"], "Klick auf Story: \(assigned)")
 model.state.total = 0
@@ -137,23 +137,27 @@ settle()
 panel.setContentSize(view.fittingSize)
 settle()
 // drei Zeilen hoch: A, B und Platz für eine aufgeklappte Story
-let below = view.fittingSize.height - 14 - 28 - 21
+let below = view.fittingSize.height - 14 - 28 - 21 - 37
 let heading = at(80, below - 26 * 1.5)
 event(.leftMouseDown, heading); event(.leftMouseUp, heading)
 check(model.group == "B" && assigned.count == 1, "Bereich aufgeklappt: \(model.group ?? "-")")
 let inside = at(80, below - 26 * 0.5)
 event(.leftMouseDown, inside); event(.leftMouseUp, inside)
 check(assigned.last == "y", "Story im Bereich: \(assigned)")
-let share = at(290 - 14 - 10, below - 26 * 0.5)
-event(.leftMouseDown, share); event(.leftMouseUp, share)
-check(assigned.last == "Export y", "Zuweisen und exportieren: \(assigned)")
-model.state = PanelState(text: "total=3\nexport=Exportiert 1 von 3\ngroup=A\nstory=0|x\ngroup=B\nstory=0|y\nEND")!
-settle()
-let before = assigned.count
-event(.leftMouseDown, share); event(.leftMouseUp, share)
-check(model.state.export == "Exportiert 1 von 3" && assigned.count == before, "kein zweiter Export gleichzeitig")
+// Export-Knopf unter der Liste: erst, wenn jedes Foto eine Story hat
+let share = at(80, view.fittingSize.height - 14 - 28 - 21 - 14)
+func pressExport(_ extra: String) -> Bool {
+    model.state = PanelState(text: "total=3\n\(extra)\ngroup=A\nstory=3|x\ngroup=B\nstory=0|y\nEND")!
+    settle()
+    sent = []
+    event(.leftMouseDown, share); event(.leftMouseUp, share)
+    return sent == [.export]
+}
+check(pressExport("noStory=0"), "Klick auf Exportieren: \(sent)")
+check(!pressExport("noStory=1"), "ohne Story kein Export")
+check(!pressExport("export=Exportiert 1 von 3"), "kein zweiter Export gleichzeitig")
 event(.leftMouseDown, inside); event(.leftMouseUp, inside)
-check(assigned.last == "y" && assigned.count == before + 1, "Zuweisen geht während des Exports")
+check(assigned.count == 3, "Zuweisen geht während des Exports: \(assigned)")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -188,6 +192,7 @@ if CommandLine.arguments.count > 1 {
     draw("10-stories", s + "total=24\nnoStory=5\nstory=12|Lichterfahrt\nstory=0|Plätzchen\nstory=24|Baumschmücken\nstory=7|Hinter der Bühne\nEND")
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
+    draw("19-bereit", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("18-export", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\nexport=Exportiert 3 von 8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("14-klein-ohne", "icon=ok\ntotal=1\nnoStory=1\npresetIcon=ok\nstory=0|x\nEND", compact: true)
     draw("15-klein-teils", "icon=ok\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
