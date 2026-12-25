@@ -153,7 +153,7 @@ local function contents(f, list, cameras, c, cfg, origin)
 	else
 		headIcon, headText = 'error', 'Keines der Fotos lässt sich anpassen'
 	end
-	local sub = { plural(c.total, 'Foto', 'Fotos') .. ' ausgewählt' }
+	local sub = { plural(c.total, 'Foto', 'Fotos') .. (c.noSelection and ' im Filmstreifen (nichts ausgewählt)' or ' ausgewählt') }
 	if c.change > 0 and c.same > 0 then sub[#sub + 1] = c.same .. ' unverändert' end
 	if c.skip > 0 then sub[#sub + 1] = c.skip .. ' übersprungen (' .. c.why .. ')' end
 
@@ -258,7 +258,9 @@ end
 LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 	LrDialogs.attachErrorDialogToFunctionContext(context)
 	local catalog = LrApplication.activeCatalog()
+	-- ohne Auswahl liefert Lightroom alle Fotos im Filmstreifen; das Fenster sagt es dann
 	local photos = catalog:getTargetPhotos()
+	local noSelection = catalog:getTargetPhoto() == nil
 	if #photos == 0 then
 		LrDialogs.message(TITLE, 'Bitte zuerst Fotos auswählen.', 'info')
 		return
@@ -267,7 +269,7 @@ LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 	local progress = LrDialogs.showModalProgressDialog {
 		title = TITLE, caption = 'Regeln laden …', functionContext = context,
 	}
-	local text, origin = Source.isoRules(Source.load())
+	local text, origin = Source.isoRules(Source.recent())
 	if not text then
 		progress:done()
 		LrDialogs.message(TITLE, 'Im Preset-Paket gibt es noch keine ISO-Regeln. Bitte im Fenster WNE Preset Sync die Presets aktualisieren und das Plugin auf den neuesten Stand bringen.', 'warning')
@@ -285,6 +287,7 @@ LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 	if not list then return end
 
 	local c = count(list, skipped)
+	c.noSelection = noSelection
 	local f = LrView.osFactory()
 	if c.change == 0 then
 		LrDialogs.presentModalDialog {
@@ -302,5 +305,9 @@ LrFunctionContext.postAsyncTaskWithContext(TITLE, function(context)
 	}
 	if result ~= 'ok' then return end
 	local done = apply(catalog, list, cfg)
+	if done == 0 then
+		LrDialogs.message(TITLE, 'Es wurde nichts angepasst, weil Lightroom gerade mit etwas anderem beschäftigt ist. Bitte gleich noch einmal versuchen.', 'warning')
+		return
+	end
 	LrDialogs.showBezel(plural(done, 'Foto', 'Fotos') .. ' angepasst')
 end)

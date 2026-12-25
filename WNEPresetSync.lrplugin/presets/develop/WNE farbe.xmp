@@ -21,6 +21,7 @@
    crs:ContactInfo=""
    crs:Version="18.0"
    crs:ProcessVersion="15.4"
+   crs:WhiteBalance="Auto"
    crs:Exposure2012="+0.84"
    crs:Contrast2012="+27"
    crs:Highlights2012="-27"

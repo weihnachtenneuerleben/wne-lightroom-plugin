@@ -14,5 +14,6 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1
       - run: lua5.1 test/logic_test.lua
       - run: lua5.1 test/iso_test.lua
+      - run: lua5.1 test/ui_test.lua
       - name: Syntax aller Plugin-Dateien
         run: for f in WNEPresetSync.lrplugin/*.lua; do luac5.1 -p "$f"; done

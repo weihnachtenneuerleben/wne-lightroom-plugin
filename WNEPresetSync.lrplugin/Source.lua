@@ -3,13 +3,15 @@ Source.lua
 Woher das Preset-Paket kommt, in dieser Reihenfolge:
 1. neuestes Release von github.com/weihnachtenneuerleben/wne-lightroom-presets
    (wird einmal heruntergeladen und zwischengespeichert)
-2. zuletzt heruntergeladenes Paket, wenn GitHub nicht erreichbar ist
-3. das im Plugin mitgelieferte Paket (Ordner presets/)
+2. ohne GitHub das neuere von beiden: zuletzt heruntergeladenes Paket oder
+   das im Plugin mitgelieferte (Ordner presets/)
 ------------------------------------------------------------------------------]]
 
+local LrDate = import 'LrDate'
 local LrFileUtils = import 'LrFileUtils'
 local LrHttp = import 'LrHttp'
 local LrPathUtils = import 'LrPathUtils'
+local LrPrefs = import 'LrPrefs'
 local LrTasks = import 'LrTasks'
 
 local Files = require 'Files'
@@ -27,6 +29,9 @@ Source.PLUGIN_REPO = PresetLogic.PLUGIN_REPO
 Source.PLUGIN_API = 'https://api.github.com/repos/' .. Source.PLUGIN_REPO .. '/releases/latest'
 
 Source.ISO_RULES = 'iso-regeln.txt'
+
+-- so lange gilt eine Abfrage für Source.recent (Abfragegrenze: siehe Update.lua)
+Source.CHECK_SECONDS = 6 * 3600
 
 local HEADERS = {
 	{ field = 'User-Agent', value = 'WNE-Preset-Sync-Lightroom-Plugin' },
@@ -66,7 +71,11 @@ local function fromGitHub()
 	local root = cacheRoot()
 	local dir = LrPathUtils.child(root, tag)
 	local mark = LrPathUtils.child(dir, '.vollstaendig')
-	if LrFileUtils.exists(mark) then return loadDir(dir, tag, 'github') end
+	local current = LrPathUtils.child(root, 'aktuell.txt')
+	if LrFileUtils.exists(mark) then
+		if trim(Files.readAll(current)) ~= tag then Files.writeAll(current, tag) end
+		return loadDir(dir, tag, 'github')
+	end
 
 	-- herunterladen; erst ganz am Ende als vollständig markieren
 	local base = Source.RAW .. PresetLogic.urlPath(tag) .. '/'
@@ -86,13 +95,15 @@ local function fromGitHub()
 	-- Regeln für die Rauschreduzierung nach ISO (ab Paket 2026.12.4, sonst 404)
 	local rules, rErr, rStatus = get(base .. Source.ISO_RULES)
 	if rules then
-		Files.writeAll(LrPathUtils.child(dir, Source.ISO_RULES), rules)
+		local ok, wErr = Files.writeAll(LrPathUtils.child(dir, Source.ISO_RULES), rules)
+		if not ok then return nil, tostring(wErr) end
 	elseif rStatus ~= 404 then
 		return nil, rErr .. ' (' .. Source.ISO_RULES .. ')'
 	end
-	Files.writeAll(LrPathUtils.child(dir, 'manifest.txt'), manifest)
+	local ok, wErr = Files.writeAll(LrPathUtils.child(dir, 'manifest.txt'), manifest)
+	if not ok then return nil, tostring(wErr) end
 	Files.writeAll(mark, tag)
-	Files.writeAll(LrPathUtils.child(root, 'aktuell.txt'), tag)
+	Files.writeAll(current, tag)
 	return loadDir(dir, tag, 'github')
 end
 
@@ -115,10 +126,28 @@ end
 --- note sagt, warum nicht das neueste von GitHub genommen wurde.
 function Source.load()
 	local pkg, why = fromGitHub()
-	if pkg then return pkg end
-	local fallback = fromCache() or bundled()
+	if pkg then
+		LrPrefs.prefsForPlugin().packageCheckedAt = LrDate.currentTime()
+		return pkg
+	end
+	local cached, own = fromCache(), bundled()
+	local fallback = cached or own
+	-- nach einem Plugin-Update kann das mitgelieferte Paket das neuere sein
+	if cached and own and PresetLogic.newerPackage(own.version, cached.version) then fallback = own end
 	if fallback then fallback.note = why end
 	return fallback, why
+end
+
+--- Wie Source.load, aber ohne Abfrage, wenn GitHub in den letzten Stunden
+--- schon geantwortet hat. Für die Rauschreduzierung und die Prüfung beim Start.
+function Source.recent()
+	local at = LrPrefs.prefsForPlugin().packageCheckedAt
+	local age = at and LrDate.currentTime() - at
+	if age and age >= 0 and age < Source.CHECK_SECONDS then
+		local pkg = fromCache()
+		if pkg then return pkg end
+	end
+	return Source.load()
 end
 
 --- Text der ISO-Regeln aus dem Paket, sonst die im Plugin mitgelieferten.

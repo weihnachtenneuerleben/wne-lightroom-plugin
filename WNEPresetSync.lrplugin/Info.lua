@@ -15,6 +15,10 @@ return {
 	LrPluginInfoProvider = 'PluginInfo.lua',
 	LrPluginInfoUrl = 'https://github.com/weihnachtenneuerleben/wne-lightroom-preset-sync',
 
+	-- Prüfung beim Start von Lightroom (still, siehe Start.lua)
+	LrInitPlugin = 'Init.lua',
+	LrForceInitPlugin = true,
+
 	-- Hauptfenster und Rauschreduzierung nach ISO
 	LrLibraryMenuItems = {
 		{ title = 'Presets synchronisieren...', file = 'MainDialog.lua' },
@@ -30,5 +34,5 @@ return {
 		{ title = 'WNE Datumsstichwort', file = 'DateKeywordFilter.lua', id = 'datumsstichwort' },
 	},
 
-	VERSION = { major = 0, minor = 9, revision = 2, build = 0 },
+	VERSION = { major = 0, minor = 10, revision = 0, build = 0 },
 }

@@ -12,12 +12,14 @@ Lightroom-Classic-Plugin für das Fototeam von [Weihnachten neu erleben](https:/
 
 **Datei > Plug-in-Extras > Presets synchronisieren…** öffnet ein Fenster:
 
-- **Dein Name**: Vor- und Nachname (Pflichtfelder). Er landet in jedem exportierten Dateinamen, z. B. `20271210-193015-ErikaMustermann-IMG_0001.jpg`.
-- **Presets**: Stand jedes Presets auf diesem Rechner.
+- **Dein Name**: Vor- und Nachname (Pflichtfelder), nur beim ersten Mal. Später änderst du ihn im Zusatzmodul-Manager unter **Einstellungen**. Er landet in jedem exportierten Dateinamen, z. B. `20271210-193015-ErikaMustermann-IMG_0001.jpg`.
+- **Presets**: Stand jedes Presets auf diesem Rechner. Ist alles aktuell, steht nur das oben im Fenster; **Details** zeigt die einzelnen Presets.
 - **Installieren / aktualisieren** bringt alles auf den Stand des Pakets. Entwicklungs-Presets erscheinen nach einem **Neustart** von Lightroom, Export-Presets sofort.
 - **Erneut prüfen** fragt GitHub nach einem neueren Paket und einer neueren Plugin-Version.
 
-Am besten vor jedem Event-Tag einmal öffnen, zusammen mit dem Uhrzeit-Abgleich der Kameras.
+## Prüfung beim Start
+
+Kurz nach dem Start von Lightroom prüft das Plugin im Hintergrund, ob es neue Presets oder eine neue Plugin-Version gibt, höchstens alle 6 Stunden bei GitHub. Es meldet sich nur, wenn etwas zu tun ist, und zu demselben Stand nur einmal. **Jetzt aktualisieren** installiert neue Presets direkt. Ohne Internet bleibt es still. Abschalten: Zusatzmodul-Manager > WNE Preset Sync > **Einstellungen**.
 
 ## Plugin aktualisieren
 
@@ -31,8 +33,7 @@ Das Fenster merkt sich die Abfrage 6 Stunden, der Zusatzmodul-Manager fragt jede
 ## Woher die Presets kommen
 
 1. Neuestes Release von [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets). Es wird einmal heruntergeladen und unter `Adobe/Lightroom/WNE Preset Sync/Paket` zwischengespeichert.
-2. Ohne Internet: das zuletzt heruntergeladene Paket.
-3. Sonst: das im Plugin mitgelieferte Paket (`presets/`).
+2. Ohne Internet: das zuletzt heruntergeladene oder das im Plugin mitgelieferte Paket (`presets/`), je nachdem, welches neuer ist.
 
 Unten im Fenster steht, welches Paket gerade gilt.
 
@@ -61,6 +62,7 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 
 - Die Regeln stehen in `iso-regeln.txt` im Preset-Repo und kommen mit dem Preset-Release. Je Kamera gibt es eine Zeile für Luminanz und optional eine für Farbe: ISO-Bereich, in dem der Wert logarithmisch steigt (darunter gilt der Lightroom-Standard), Zuschläge für angehobene Belichtung und Tiefen (Tiefen in Prozent oder Punkten), Obergrenze und ob nur Werte auf dem Lightroom-Standard geändert werden, sodass von Hand gesetzte Werte bleiben. Für jede Art gilt die genaueste Zeile: Modell vor Hersteller vor Standard; ohne passende Zeile bleibt der Wert.
 - Vorher zeigt ein Fenster, wie viele Fotos sich ändern, je Kamera mit der verwendeten Regel. Erst „… Fotos anpassen“ wendet es an, rückgängig in einem Schritt.
+- Ist nichts ausgewählt, gilt es für alle Fotos im Filmstreifen; das Fenster sagt das dazu.
 - Übersprungen werden JPEGs, Videos, HDR- und Pano-DNGs und Fotos ohne ISO. Geänderte Fotos bekommen das Stichwort aus der Datei (z. B. `auto-iso-update`).
 
 ## Für die Teamleitung
@@ -70,7 +72,7 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
 **Plugin veröffentlichen:**
 
 1. Version in `WNEPresetSync.lrplugin/Info.lua` erhöhen (und in `test/logic_test.lua`).
-2. `presets/` mit dem neuesten Preset-Release abgleichen (Rückfall ohne Internet, samt `iso-regeln.txt`) und `presets/VERSION` anpassen.
+2. `sh tools/update-presets.sh` holt das neueste Preset-Release nach `presets/` (Rückfall ohne Internet). GitHub macht das beim Release auch selbst, falls es vergessen wurde.
 3. Committen, pushen und einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
 
    ```
@@ -78,13 +80,14 @@ Datei > Plug-in-Extras > **Rauschreduzierung nach ISO...** setzt für die ausgew
    git push origin v0.8.0
    ```
 
-GitHub führt dann die Tests aus (Lua 5.1 wie in Lightroom), prüft mit `tools/check-release.sh`, dass Tag und `Info.lua` zusammenpassen und `presets/` dem neuesten Preset-Release entspricht, baut die Zip mit `tools/zip-plugin.sh` und legt das Release an. Schlägt etwas fehl, entsteht kein Release; den Fehler zeigt der Reiter **Actions**. Beide Skripte laufen auch lokal.
+GitHub holt dann das neueste Preset-Paket, führt die Tests aus (Lua 5.1 wie in Lightroom), prüft mit `tools/check-release.sh`, dass Tag und `Info.lua` zusammenpassen und `presets/` dem neuesten Preset-Release entspricht, baut die Zip mit `tools/zip-plugin.sh` und legt das Release an. Schlägt etwas fehl, entsteht kein Release; den Fehler zeigt der Reiter **Actions**. Beide Skripte laufen auch lokal.
 
 ## Tests
 
 ```
 lua test/logic_test.lua
 lua test/iso_test.lua
+lua test/ui_test.lua
 ```
 
 ## Lizenz

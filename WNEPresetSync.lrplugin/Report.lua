@@ -61,6 +61,37 @@ function Report.headline(out, applied, nameMissing)
 	return 'ok', 'Alles aktuell', 'Dieser Rechner hat den Stand des Pakets ' .. out.packageVersion .. '.'
 end
 
+--- Zeilen "Name: Fehler" zu allen Presets, bei denen etwas schiefging
+function Report.problems(out)
+	local lines = {}
+	for _, r in ipairs(out.results) do
+		if r.state == 'error' or r.state == 'missing' then
+			local _, text, detail = Report.row(r, false)
+			lines[#lines + 1] = r.item.name .. ': ' .. text .. (detail ~= '' and (' – ' .. detail) or '')
+		end
+	end
+	return lines
+end
+
+--- Stand aller Presets als Text, eine Zeile je Preset
+function Report.details(out, nameMissing)
+	local lines = {}
+	for i, r in ipairs(out.results) do
+		local _, text, detail = Report.row(r, nameMissing)
+		lines[i] = r.item.name .. ': ' .. text .. (detail ~= '' and (' – ' .. detail) or '')
+	end
+	return table.concat(lines, '\n')
+end
+
+--- Sind alle Presets da und aktuell? Dann reicht im Fenster eine Zeile
+function Report.allCurrent(out, nameMissing)
+	if nameMissing then return false end
+	for _, r in ipairs(out.results) do
+		if r.state ~= 'current' then return false end
+	end
+	return true
+end
+
 --- Woher das Paket kommt, für den Fuß des Fensters
 function Report.source(pkg)
 	if not pkg then return 'kein Paket' end

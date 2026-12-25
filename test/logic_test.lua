@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.9.2', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.10.0', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -92,6 +92,27 @@ eq(L.pluginZipUrl('0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightr
 eq(L.pluginZipUrl("v0.7.0'; rm -rf ~"), nil, 'Zip-Adresse: nichts Fremdes')
 eq(L.pluginZipUrl('v0.7'), nil, 'Zip-Adresse: unvollstaendige Version')
 eq(L.pluginZipUrl(nil), nil, 'Zip-Adresse: kein Tag')
+-- Paket-Rückfall
+eq(L.newerPackage('2026.12.10', '2026.12.9'), true, 'Paket neuer, zweistellig')
+eq(L.newerPackage('2026.12.5', '2026.12.6'), false, 'Paket älter')
+eq(L.newerPackage('?', '2026.12.6'), false, 'Paket ohne Nummer')
+-- Hinweis beim Start
+eq(L.nameComplete('Erika', 'Mustermann'), true, 'Name vollständig')
+eq(L.nameComplete('Erika', ' '), false, 'Nachname fehlt')
+eq(L.nameComplete(nil, nil), false, 'kein Name')
+local function notice(t)
+	t.name, t.package = 'ErikaMustermann', '2026.12.6'
+	return L.startNotice(t)
+end
+eq(notice({ pending = 0 }), nil, 'Start: alles aktuell, still')
+local sn = notice({ pending = 2 })
+eq(sn.action, 'install', 'Start: Presets direkt aktualisieren')
+eq(sn.title, '2 Presets fehlen oder sind veraltet', 'Start: Titel')
+eq(notice({ pending = 2, seen = sn.key }), nil, 'Start: derselbe Stand nur einmal')
+sn = notice({ pending = 1, newer = '0.11.0', seen = sn.key })
+eq(sn.action, 'window', 'Start: neue Plugin-Version im Fenster')
+eq(sn.text:find('1 Preset fehlt', 1, true) ~= nil, true, 'Start: Presets mit erwähnt')
+eq(notice({ pending = 3, nameMissing = true }).verb, 'Einrichten', 'Start: ohne Name einrichten')
 -- Datumsstichwort
 eq(L.dateKeyword(2026, 12, 10), '20261210', 'Datum')
 eq(L.dateKeyword('2026', '03', '05'), '20260305', 'Datum aus Text mit Nullen')
