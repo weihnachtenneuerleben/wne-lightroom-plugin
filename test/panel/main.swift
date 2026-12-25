@@ -101,6 +101,20 @@ check(quiet.short == "Moment …", "eingeklappt, solange geprüft wird")
 quiet.state.icon = "none"
 quiet.state.head = "Nichts anzupassen"
 check(quiet.short == "Nichts anzupassen", "eingeklappt ohne Arbeit")
+let open = PanelModel()
+open.state = PanelState(text: "icon=ok\ntotal=1\nnoStory=1\nstory=0|x\nEND")!
+check(open.missing == 1 && open.missingText == "Ohne Story", "eingeklappt: Foto ohne Story")
+open.state.total = 24
+open.state.noStory = 5
+check(open.missingText == "5 ohne Story", "eingeklappt: mehrere ohne Story")
+open.state.noStory = 0
+check(open.missing == 0 && open.short == "Passt", "eingeklappt: passt erst mit Story")
+open.state.noStory = 5
+open.state.icon = "wait"
+check(open.missing == 0, "eingeklappt: während der Prüfung kein Hinweis")
+open.state.icon = "ok"
+open.state.stories = []
+check(open.missing == 0, "ohne Story-Liste kein Hinweis")
 check(PanelState(text: "group=A\nstory=1|x\ngroup=B\nstory=0|y\nEND")!.stories.map(\.group) == ["A", "B"], "Bereiche gelesen")
 // Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie)
 model.state = withStories
@@ -164,6 +178,10 @@ if CommandLine.arguments.count > 1 {
     draw("10-stories", s + "total=24\nnoStory=5\nstory=12|Lichterfahrt\nstory=0|Plätzchen\nstory=24|Baumschmücken\nstory=7|Hinter der Bühne\nEND")
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
+    draw("14-klein-ohne", "icon=ok\ntotal=1\nnoStory=1\npresetIcon=ok\nstory=0|x\nEND", compact: true)
+    draw("15-klein-teils", "icon=ok\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
+    draw("16-klein-beides", "icon=warn\nchange=9\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
+    draw("17-klein-fertig", "icon=ok\ntotal=24\nnoStory=0\npresetIcon=ok\nstory=24|x\nEND", compact: true)
     draw("12-fehler", s + "storyNote=stories.txt Zeile 9 unlesbar\nEND")
     draw("2-passt", "icon=ok\nhead=Rauschreduzierung passt\nsub=24 Fotos ausgewählt\nchange=0\npresetIcon=warn\npresetText=2 Presets veraltet oder fehlen\nEND")
     draw("3-lang", "icon=warn\nhead=1284 Fotos brauchen Rauschreduzierung\nsub=2855 Fotos ausgewählt, 812 übersprungen (700 kein Raw, 112 ohne passende Regel)\nchange=1284\npresetIcon=error\npresetText=Kein Preset-Paket\nEND")

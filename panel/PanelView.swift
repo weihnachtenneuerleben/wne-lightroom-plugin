@@ -23,6 +23,13 @@ final class PanelModel: ObservableObject {
 
     var canAssign: Bool { state.total > 0 && !state.busy && !stale && !waiting }
 
+    /// ausgewählte Fotos ohne Story, für die eingeklappte Leiste; 0, solange geprüft wird
+    var missing: Int {
+        let known = state.icon == "ok" || state.icon == "warn" || state.icon == "none"
+        return known && !state.stories.isEmpty && !stale && !state.busy && !waiting ? state.noStory : 0
+    }
+    var missingText: String { state.total == 1 ? "Ohne Story" : "\(missing) ohne Story" }
+
     /// Text der eingeklappten Leiste, solange es nichts anzupassen gibt
     var short: String {
         if stale { return "Keine Antwort" }
@@ -192,14 +199,30 @@ struct PanelView: View {
         let preset = symbol(s.presetIcon)
         return HStack(spacing: 8) {
             Brand().padding(.trailing, 2)
-            Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 14)).help(s.head)
+            // „Passt“ gilt erst, wenn auch jedes Foto eine Story hat
+            if model.missing == 0 || model.canApply {
+                Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 14)).help(s.head)
+            }
             if model.canApply {
                 Button("\(s.change) anpassen") { model.send(.apply) }
                     .buttonStyle(PillStyle(primary: true))
                     .help(s.head + ". Rückgängig in einem Schritt")
-            } else {
+            } else if model.missing == 0 {
                 Text(model.short).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                     .help(s.head)
+            }
+            if model.missing > 0 {
+                Button(action: model.toggle) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "tag").font(.system(size: 12))
+                        // neben „anpassen“ nur das Symbol, damit die Zeile schmal bleibt
+                        if !model.canApply { Text(model.missingText).font(.system(size: 12, weight: .semibold)) }
+                    }
+                    .foregroundColor(.white.opacity(0.9))
+                    .frame(minWidth: 24).frame(height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(model.missingText + ". Ausklappen, um eine zuzuweisen").accessibilityLabel(model.missingText)
             }
             if model.canLook {
                 Button { model.send(.look) } label: {
