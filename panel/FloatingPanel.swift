@@ -12,15 +12,25 @@ final class ClickThroughView: NSHostingView<PanelView> {
 final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     /// nur, solange es etwas einzutippen gibt; sonst behält Lightroom die Tastatur
-    override var canBecomeKey: Bool { typing() }
+    override var canBecomeKey: Bool { typing() && !returning }
+    private var returning = false
     var typing: () -> Bool = { false }
 
-    /// Tastatur an Lightroom zurückgeben: geht nur über kurzes Ausblenden
+    /// Tastatur an Lightroom zurückgeben. Das geht nur, indem das Fenster mit der
+    /// Tastatur verschwindet: dafür übernimmt sie kurz ein unsichtbares, sonst
+    /// würde die Leiste flackern.
     func giveBackKeyboard() {
         guard isKeyWindow else { return }
         makeFirstResponder(nil)
-        orderOut(nil)
-        orderFrontRegardless()
+        let helper = KeyHolder(contentRect: NSRect(x: frame.minX, y: frame.minY, width: 1, height: 1),
+                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        helper.isReleasedWhenClosed = false
+        helper.alphaValue = 0
+        helper.level = level
+        helper.makeKeyAndOrderFront(nil)
+        returning = true
+        helper.orderOut(nil)
+        returning = false
     }
 
     /// ohne Menüleiste gäbe es im Textfeld kein Kopieren und Einsetzen
@@ -78,6 +88,10 @@ final class FloatingPanel: NSPanel {
                                           eventNumber: event.eventNumber, clickCount: 1, pressure: 0) else { return }
         super.sendEvent(up)
     }
+}
+
+private final class KeyHolder: NSPanel {
+    override var canBecomeKey: Bool { true }
 }
 
 /// Welche Kante stehen bleibt, wenn die Leiste größer oder kleiner wird:

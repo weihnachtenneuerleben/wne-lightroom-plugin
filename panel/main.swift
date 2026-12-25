@@ -2,10 +2,11 @@
 // Schwebende Leiste über Lightroom. Wird vom Plugin gestartet:
 //   WNE Leiste <Austauschordner> [Bundle-ID, für Tests]
 // Bleibt über Lightroom, nimmt ihm die Tastatur nur weg, solange jemand seinen
-// Namen eintippt, verschwindet, solange
-// ein anderes Programm vorne ist, und beendet sich mit Lightroom.
+// Namen eintippt, rutscht hinter andere Fenster, solange ein anderes Programm
+// vorne ist, und beendet sich mit Lightroom.
 // Braucht keine Freigabe für Bedienungshilfen oder Bildschirmaufnahme.
 import AppKit
+import Combine
 import SwiftUI
 
 final class App: NSObject, NSApplicationDelegate {
@@ -19,6 +20,7 @@ final class App: NSObject, NSApplicationDelegate {
     var ticks = 0
     var waitingSince: Date?
     var activity: NSObjectProtocol?
+    var changes: Set<AnyCancellable> = []
 
     init(folder: URL, host: String) {
         bridge = Bridge(folder: folder)
@@ -58,9 +60,12 @@ final class App: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.model.compact.toggle()
             UserDefaults.standard.set(self.model.compact, forKey: "eingeklappt")
-            // erst nach dem Neuzeichnen stimmt die Größe
-            DispatchQueue.main.async { self.fit() }
         }
+        // Größe sofort mitziehen, nicht erst bei der nächsten Runde; erst nach dem
+        // Neuzeichnen stimmt sie
+        model.objectWillChange.sink { [weak self] in
+            DispatchQueue.main.async { self?.fit() }
+        }.store(in: &changes)
 
         view = ClickThroughView(rootView: PanelView(model: model))
         panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: view.fittingSize),
@@ -138,6 +143,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     /// Größe an den Inhalt anpassen
     func fit() {
+        guard panel != nil else { return }
         let size = view.fittingSize
         guard !panel.dragging, abs(size.height - panel.frame.height) > 0.5 || abs(size.width - panel.frame.width) > 0.5 else { return }
         panel.setFrame(anchor.resize(panel.frame, to: size), display: true)
@@ -147,9 +153,24 @@ final class App: NSObject, NSApplicationDelegate {
 
     func updateVisibility() {
         let front = NSWorkspace.shared.frontmostApplication
-        let show = !model.state.hidden && (front?.bundleIdentifier == host || front?.processIdentifier == getpid())
-        if show && !panel.isVisible { panel.orderFrontRegardless() }
-        if !show && panel.isVisible { panel.orderOut(nil) }
+        if model.state.hidden { return hide() }
+        if front?.bundleIdentifier == host || front?.processIdentifier == getpid() {
+            if panel.level != .floating { panel.level = .floating }
+            if !panel.isVisible { panel.orderFrontRegardless() }
+            return
+        }
+        // anderes Programm vorne: über Lightroom bleiben, aber hinter dem anderen
+        guard !panel.dragging else { return }
+        let height = NSScreen.screens.first?.frame.maxY ?? 0
+        let frame = CGRect(x: panel.frame.minX, y: height - panel.frame.maxY, width: panel.frame.width, height: panel.frame.height)
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: host).first,
+              let place = Stacking.target(ScreenWindow.all(), host: app.processIdentifier, panel: panel.windowNumber, frame: frame) else { return hide() }
+        if panel.level != .normal { panel.level = .normal }
+        if !place.inPlace || !panel.isVisible { panel.order(.above, relativeTo: place.number) }
+    }
+
+    func hide() {
+        if panel.isVisible { panel.orderOut(nil) }
     }
 }
 
