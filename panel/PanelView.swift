@@ -19,7 +19,12 @@ final class PanelModel: ObservableObject {
     var short: String {
         if stale { return "Keine Antwort" }
         if state.busy || waiting { return "Moment …" }
-        return state.icon == "ok" ? "Passt" : "WNE"
+        switch state.icon {
+        case "ok": return "Passt"
+        case "error": return "Problem"
+        case "none": return state.head
+        default: return "Moment …"
+        }
     }
 }
 
@@ -31,7 +36,8 @@ private func symbol(_ icon: String) -> (String, Color) {
     case "ok": return ("checkmark.circle.fill", Color(red: 0.42, green: 0.75, blue: 0.48))
     case "warn": return ("exclamationmark.circle.fill", gold)
     case "error": return ("xmark.octagon.fill", Color(red: 0.90, green: 0.42, blue: 0.38))
-    default: return ("circle", Color.white.opacity(0.4))
+    case "none": return ("minus.circle", Color.white.opacity(0.45))
+    default: return ("ellipsis.circle", Color.white.opacity(0.45)) // prüft oder wartet
     }
 }
 
@@ -48,6 +54,13 @@ private struct PillStyle: ButtonStyle {
             .background(RoundedRectangle(cornerRadius: 7).fill(primary ? gold : Color.white.opacity(0.12)))
             .contentShape(Rectangle())
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.35)
+    }
+}
+
+/// steht ein- und ausgeklappt gleich und an derselben Stelle
+private struct Brand: View {
+    var body: some View {
+        Text("WNE").font(.system(size: 11, weight: .bold)).kerning(1.5).foregroundColor(gold)
     }
 }
 
@@ -84,6 +97,7 @@ struct PanelView: View {
         let main = symbol(model.stale ? "wait" : s.icon)
         let preset = symbol(s.presetIcon)
         return HStack(spacing: 8) {
+            Brand().padding(.trailing, 2)
             Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 14)).help(s.head)
             if model.canApply {
                 Button("\(s.change) anpassen") { model.send(.apply) }
@@ -103,7 +117,7 @@ struct PanelView: View {
             }
             IconButton(icon: "chevron.down", label: "Leiste ausklappen", action: model.toggle)
         }
-        .padding(.leading, 11).padding(.trailing, 7)
+        .padding(.leading, 14).padding(.trailing, 7)
         .frame(height: 40)
         .fixedSize()
     }
@@ -114,7 +128,7 @@ struct PanelView: View {
         let preset = symbol(model.stale ? "wait" : s.presetIcon)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 4) {
-                Text("WNE").font(.system(size: 11, weight: .bold)).kerning(1.5).foregroundColor(gold)
+                Brand()
                 Spacer()
                 IconButton(icon: "chevron.up", label: "Leiste einklappen", action: model.toggle)
                 IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
@@ -151,7 +165,7 @@ struct PanelView: View {
             }
             .frame(height: 28)
         }
-        .padding(14)
+        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 14)
         .frame(width: 290)
     }
 }

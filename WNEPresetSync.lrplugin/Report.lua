@@ -95,7 +95,7 @@ end
 --- Leiste: Symbol, Satz und Unterzeile zur Auswahl. c: Zahlen aus
 --- IsoPhotos.count, nil ohne Auswahl
 function Report.selection(c)
-	if not c or c.total == 0 then return 'wait', 'Nichts ausgewählt', 'Fotos in Lightroom auswählen.' end
+	if not c or c.total == 0 then return 'none', 'Nichts ausgewählt', 'Fotos in Lightroom auswählen.' end
 	local total = c.total == 1 and '1 Foto ausgewählt' or c.total .. ' Fotos ausgewählt'
 	if c.total == 1 and c.skip == 1 then
 		total = total .. ': ' .. c.why:gsub('^1 ', '')
@@ -105,7 +105,7 @@ function Report.selection(c)
 	elseif c.same > 0 then
 		return 'ok', 'Rauschreduzierung passt', total
 	end
-	return 'wait', 'Nichts anzupassen', total
+	return 'none', 'Nichts anzupassen', total
 end
 
 --- Leiste: Symbol und Satz zum Stand der Presets

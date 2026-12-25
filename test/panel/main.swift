@@ -69,7 +69,7 @@ let apply = NSPoint(x: 80, y: view.fittingSize.height - 14 - 28 - 21 - 14)
 event(.leftMouseDown, at(apply.x, apply.y)); event(.leftMouseUp, at(apply.x, apply.y))
 check(sent == [.apply], "Klick auf Anpassen: \(sent)")
 var origin = panel.frame.origin
-drag(at(80, 24), 120, -60)
+drag(at(80, 20), 120, -60)
 check(panel.frame.origin == NSPoint(x: origin.x + 120, y: origin.y - 60) && moved == 1, "oben angefasst und verschoben")
 origin = panel.frame.origin
 drag(at(apply.x, apply.y), -40, 30)
@@ -77,7 +77,7 @@ check(panel.frame.origin == NSPoint(x: origin.x - 40, y: origin.y + 30) && moved
 check(sent == [.apply], "Verschieben am Knopf löst ihn nicht aus")
 event(.leftMouseDown, at(apply.x, apply.y)); event(.leftMouseDragged, at(apply.x + 2, apply.y)); event(.leftMouseUp, at(apply.x + 2, apply.y))
 check(sent == [.apply, .apply] && moved == 2, "leichtes Zittern bleibt ein Klick")
-event(.leftMouseDown, at(290 - 14 - 34, 24)); event(.leftMouseUp, at(290 - 14 - 34, 24))
+event(.leftMouseDown, at(290 - 14 - 34, 20)); event(.leftMouseUp, at(290 - 14 - 34, 20))
 check(toggled == 1, "Einklappen")
 // feste Höhe: nichts springt oder wird abgeschnitten, egal wie lang die Texte sind
 let heights = [("Kurz", ""), ("9 Fotos brauchen Rauschreduzierung", "24 Fotos ausgewählt"),
@@ -89,6 +89,11 @@ let heights = [("Kurz", ""), ("9 Fotos brauchen Rauschreduzierung", "24 Fotos au
     return ClickThroughView(rootView: PanelView(model: m)).fittingSize.height
 }
 check(Set(heights).count == 1, "feste Höhe: \(heights)")
+let quiet = PanelModel()
+check(quiet.short == "Moment …", "eingeklappt, solange geprüft wird")
+quiet.state.icon = "none"
+quiet.state.head = "Nichts anzupassen"
+check(quiet.short == "Nichts anzupassen", "eingeklappt ohne Arbeit")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -123,6 +128,8 @@ if CommandLine.arguments.count > 1 {
     draw("4-stumm", text, stale: true)
     draw("5-klein-anpassen", text, compact: true)
     draw("6-klein-passt", "icon=ok\nhead=Rauschreduzierung passt\nchange=0\npresetIcon=warn\npresetText=2 Presets veraltet\nEND", compact: true)
+    draw("8-nichts", "icon=none\nhead=Nichts anzupassen\nsub=1 Foto ausgewählt: kein Raw\nchange=0\npresetIcon=ok\npresetText=Presets aktuell\nEND")
+    draw("9-prueft", "icon=wait\nhead=Prüfe 1305 Fotos …\nchange=0\npresetIcon=ok\nEND", compact: true)
     draw("7-klein-nichts", "icon=none\nhead=Nichts anzupassen\nchange=0\npresetIcon=ok\nEND", compact: true)
 }
 print("OK, \(count) Tests")

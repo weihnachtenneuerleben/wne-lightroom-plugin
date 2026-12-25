@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.12.1', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.12.2', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -93,7 +93,7 @@ eq(L.pluginZipUrl("v0.7.0'; rm -rf ~"), nil, 'Zip-Adresse: nichts Fremdes')
 eq(L.pluginZipUrl('v0.7'), nil, 'Zip-Adresse: unvollstaendige Version')
 eq(L.pluginZipUrl(nil), nil, 'Zip-Adresse: kein Tag')
 -- Leiste
-eq((R.selection(nil)), 'wait', 'Leiste ohne Auswahl')
+eq((R.selection(nil)), 'none', 'Leiste ohne Auswahl')
 eq(select(2, R.selection({ total = 3, change = 1, same = 1, skip = 1, why = '1 kein Raw' })), '1 Foto braucht Rauschreduzierung', 'Leiste: eins')
 eq(select(3, R.selection({ total = 3, change = 1, same = 1, skip = 1, why = '1 kein Raw' })), '3 Fotos ausgewählt, 1 übersprungen (1 kein Raw)', 'Leiste: Unterzeile')
 eq((R.selection({ total = 2, change = 0, same = 2, skip = 0 })), 'ok', 'Leiste: passt')

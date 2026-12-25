@@ -58,15 +58,16 @@ final class FloatingPanel: NSPanel {
 }
 
 /// Welche Kante stehen bleibt, wenn die Leiste größer oder kleiner wird:
-/// die, an der sie auf dem Bildschirm liegt. So ragt sie nie hinaus.
+/// links, damit der Schriftzug stehen bleibt, im rechten Drittel rechts, damit
+/// sie nicht hinausragt. Ebenso oben oder unten.
 struct Anchor: Equatable {
-    var x: CGFloat = 0.5
+    var x: CGFloat = 0
     var y: CGFloat = 1
 
     init() {}
     init(frame: NSRect, in area: NSRect) {
         let px = (frame.midX - area.minX) / area.width
-        x = px < 1 / 3 ? 0 : (px > 2 / 3 ? 1 : 0.5)
+        x = px > 2 / 3 ? 1 : 0
         y = frame.midY < area.midY ? 0 : 1
     }
 
