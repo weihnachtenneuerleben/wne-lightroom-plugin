@@ -330,6 +330,56 @@ local ok, err = pcall(function()
 			broken = false
 		end,
 	}
+	-- viele Fotos: Rückgängig ohne neue Auswahl, dabei nie ständig alles prüfen
+	local many, reads = {}, 0
+	for i = 1, 257 do
+		local p = { raw = photo.raw, fmt = photo.fmt, localIdentifier = 100 + i, lum = i <= 100 and 18 or 0 }
+		function p:getDevelopSettings() reads = reads + 1 return { LuminanceSmoothing = self.lum } end
+		function p:getRawMetadata() return false end
+		function p:applyDevelopSettings(s) self.lum = s.LuminanceSmoothing end
+		function p:addKeyword() end
+		many[i] = p
+	end
+	local function set(from, to, value) for i = from, to do many[i].lum = value end end
+	local function rest() end
+	targets, target = many, many[1]
+	play {
+		rest,
+		function()
+			eq(shows('change=157\n'), true, 'viele Fotos: Anzahl')
+			click('apply')
+		end,
+		rest,
+		function()
+			eq(shows('change=0\n'), true, 'viele Fotos: angepasst')
+			set(101, 257, 0) -- Cmd+Z
+			reads = 0
+		end,
+		rest, rest,
+		function()
+			eq(shows('change=157\n'), true, 'viele Fotos: Rückgängig bemerkt')
+			set(101, 257, 18) -- Wiederholen
+		end,
+		rest, rest,
+		function()
+			eq(shows('change=0\n'), true, 'viele Fotos: Wiederholen bemerkt')
+			many[1].lum = 0 -- aktives Foto von Hand
+		end,
+		rest,
+		function()
+			eq(shows('change=1\n'), true, 'viele Fotos: aktives Foto bemerkt')
+			reads = 0
+		end,
+		rest, rest, rest, rest,
+		function()
+			eq(reads < 257, true, 'in Ruhe wird nicht alles neu gelesen: ' .. reads)
+			set(10, 90, 0) -- anderes Werkzeug, nicht das aktive Foto
+		end,
+		rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest,
+		rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest, rest,
+		function() eq(shows('change=82\n'), true, 'viele Fotos: übrige Änderungen reihum bemerkt') end,
+	}
+	targets, target = { photo }, photo
 	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
 	before = opened
 	local rounds = 0

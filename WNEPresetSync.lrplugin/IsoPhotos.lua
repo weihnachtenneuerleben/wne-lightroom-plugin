@@ -31,13 +31,13 @@ local function rulesText(used)
 	return table.concat(parts, '  ·  ')
 end
 
---- Fotos prüfen (im Async-Task). Gibt Liste { photo, plan, info }, Kamera-Übersicht
---- und Anzahl je Grund fürs Überspringen zurück; nil, wenn canceled() wahr wird.
+--- Fotos prüfen (im Async-Task). Gibt Liste { photo, plan, info } und
+--- Kamera-Übersicht zurück; nil, wenn canceled() wahr wird.
 --- step(i, n) meldet den Fortschritt.
 function IsoPhotos.inspect(catalog, photos, rules, canceled, step)
 	local raw = catalog:batchGetRawMetadata(photos, { 'isoSpeedRating', 'fileFormat', 'path' })
 	local fmt = catalog:batchGetFormattedMetadata(photos, { 'cameraMake', 'cameraModel' })
-	local list, cameras, order, skipped = {}, {}, {}, {}
+	local list, cameras, order = {}, {}, {}
 	for i, photo in ipairs(photos) do
 		if canceled and canceled() then return nil end
 		local r, f = raw[photo] or {}, fmt[photo] or {}
@@ -54,9 +54,7 @@ function IsoPhotos.inspect(catalog, photos, rules, canceled, step)
 		end
 		local p = IsoRules.plan(rules, info)
 		list[#list + 1] = { photo = photo, plan = p, info = info }
-		if p.state == 'skip' then
-			skipped[p.reason] = (skipped[p.reason] or 0) + 1
-		else
+		if p.state ~= 'skip' then
 			local key = cameraName(f.cameraMake, f.cameraModel)
 			local c = cameras[key]
 			if not c then
@@ -72,13 +70,17 @@ function IsoPhotos.inspect(catalog, photos, rules, canceled, step)
 		if i % 25 == 0 then LrTasks.yield() end
 	end
 	table.sort(order, function(a, b) return a.count > b.count end)
-	return list, order, skipped
+	return list, order
 end
 
 --- Zahlen fürs Fenster: { change, same, skip, total, why }
-function IsoPhotos.count(list, skipped)
+function IsoPhotos.count(list)
 	local c = { change = 0, same = 0, skip = 0, total = #list }
-	for _, e in ipairs(list) do c[e.plan.state] = c[e.plan.state] + 1 end
+	local skipped = {}
+	for _, e in ipairs(list) do
+		c[e.plan.state] = c[e.plan.state] + 1
+		if e.plan.state == 'skip' then skipped[e.plan.reason] = (skipped[e.plan.reason] or 0) + 1 end
+	end
 	local why = {}
 	for reason, n in pairs(skipped) do why[#why + 1] = n .. ' ' .. reason end
 	table.sort(why)

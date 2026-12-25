@@ -33,8 +33,9 @@ local Panel = {
 local TICK = 0.25 -- Sekunden zwischen zwei Blicken auf Auswahl und Befehle
 local BEAT = 8 -- Runden: so oft wird der Stand auch unverändert geschrieben
 local GONE = 160 -- Runden ohne Lebenszeichen, dann ist die Leiste weg (rund 40 s)
-local RECHECK = 12 -- Runden: kleine Auswahl erneut prüfen (Belichtung geändert?)
-local SMALL = 30 -- Fotos: bis hier gilt die Auswahl als klein
+local GLANCE = 4 -- Runden: Stichprobe der Auswahl erneut ansehen (rückgängig gemacht?)
+local SWEEP = 12 -- Runden: nächsten Teil der Auswahl erneut ansehen
+local PART = 30 -- Fotos je Teil
 
 local running = false
 local state -- was die Leiste zeigt; bleibt über das Einblenden hinaus gemerkt
@@ -113,20 +114,90 @@ local function loop()
 		return table.concat(ids, ',')
 	end
 
+	local list = {} -- zuletzt gesehener Stand der Auswahl, in deren Reihenfolge
+	local samples = {} -- Stellen in list, an denen sich zuletzt die Rauschreduzierung geändert hat
+	local nextPart = 1
+
+	local function noiseChanged(a, b) return a.lum ~= b.lum or a.color ~= b.color end
+	local function changed(a, b)
+		return noiseChanged(a, b) or a.exposure ~= b.exposure or a.shadows ~= b.shadows
+	end
+	local function showCount()
+		local c = IsoPhotos.count(list)
+		local icon, head, sub = Report.selection(c)
+		show(icon, head, sub, c.change)
+	end
+
 	-- Prüfen; false, wenn abgebrochen, weil geklickt oder anders ausgewählt wurde
 	local function check(photos)
 		if not cfg then return true end
 		if #photos > 100 then show('wait', 'Prüfe ' .. #photos .. ' Fotos …', '') end
 		local first, calls = catalog:getTargetPhoto(), 0
-		local list, _, skipped = IsoPhotos.inspect(catalog, photos, cfg.rules, function()
+		local new = IsoPhotos.inspect(catalog, photos, cfg.rules, function()
 			calls = calls + 1
 			return calls % 25 == 0 and (catalog:getTargetPhoto() ~= first or Files.readAll(path('befehl.txt')) ~= nil)
 		end)
-		if not list then return false end
-		local c = IsoPhotos.count(list, skipped)
-		local icon, head, sub = Report.selection(c)
-		show(icon, head, sub, c.change)
+		if not new then return false end
+		-- Wo sich die Rauschreduzierung geändert hat (Anpassen, Vorschau), würde
+		-- auch Rückgängig etwas ändern: zwei dieser Fotos im Blick behalten
+		local known, hits = {}, {}
+		for _, e in ipairs(list) do known[e.photo.localIdentifier] = e.info end
+		for i, e in ipairs(new) do
+			local old = known[e.photo.localIdentifier]
+			if old and noiseChanged(old, e.info) then hits[#hits + 1] = i end
+		end
+		if #hits > 0 then
+			samples = { hits[1], hits[#hits] }
+		elseif #new ~= #list then
+			samples = {}
+		end
+		list, nextPart = new, 1
+		showCount()
 		return true
+	end
+
+	-- Einige Fotos der unveränderten Auswahl erneut ansehen und die Anzeige
+	-- nachführen. Gibt zurück, ob sich etwas geändert hat.
+	local function look(places)
+		local photos = {}
+		for i, at in ipairs(places) do photos[i] = list[at].photo end
+		if not cfg or #photos == 0 then return false end
+		local any = false
+		for i, e in ipairs(IsoPhotos.inspect(catalog, photos, cfg.rules)) do
+			local at = places[i]
+			if changed(list[at].info, e.info) then any = true end
+			list[at] = e
+		end
+		if any then showCount() end
+		return any
+	end
+
+	-- Dieselbe Auswahl, evtl. in Lightroom bearbeitet oder rückgängig gemacht.
+	-- Alles auf einmal zu prüfen wäre bei vielen Fotos zu teuer: das aktive Foto
+	-- und zwei zuletzt angepasste oft, der Rest reihum. Gibt true zurück, wenn
+	-- eine vollständige Prüfung nötig ist.
+	local function glance()
+		local target = catalog:getTargetPhoto()
+		local id = target and target.localIdentifier
+		local places = {}
+		for _, at in ipairs(samples) do
+			if list[at] and list[at].photo.localIdentifier ~= id then places[#places + 1] = at end
+		end
+		if look(places) then return true end
+		for at, e in ipairs(list) do
+			if e.photo.localIdentifier == id then
+				look { at }
+				break
+			end
+		end
+		return false
+	end
+	local function sweep()
+		local places = {}
+		for at = nextPart, math.min(#list, nextPart + PART - 1) do places[#places + 1] = at end
+		nextPart = nextPart + PART
+		if nextPart > #list then nextPart = 1 end
+		return look(places)
 	end
 
 	local dirty = true
@@ -146,9 +217,9 @@ local function loop()
 	-- frisch prüfen (Belichtung und Tiefen können sich geändert haben), dann anpassen
 	function commands.apply()
 		if not cfg then return end
-		local list, _, skipped = IsoPhotos.inspect(catalog, selected(), cfg.rules)
-		if list and IsoPhotos.count(list, skipped).change > 0 then
-			local n = IsoPhotos.apply(catalog, list, cfg)
+		local fresh = IsoPhotos.inspect(catalog, selected(), cfg.rules)
+		if fresh and IsoPhotos.count(fresh).change > 0 then
+			local n = IsoPhotos.apply(catalog, fresh, cfg)
 			LrDialogs.showBezel(n == 0 and 'Nichts angepasst, Lightroom ist beschäftigt'
 				or n == 1 and '1 Foto angepasst' or n .. ' Fotos angepasst')
 		end
@@ -167,7 +238,8 @@ local function loop()
 		return
 	end
 
-	local lastSig, seenSig, checkedAt, alive, aliveAt, lastId = nil, nil, 0, nil, 0, nil
+	local lastSig, seenSig, alive, aliveAt, lastId = nil, nil, nil, 0, nil
+	local glancedAt, sweptAt = 0, 0
 	while true do
 		round = round + 1
 		if Files.readAll(path('besitzer.txt')) ~= owner then return end
@@ -202,8 +274,18 @@ local function loop()
 			-- erst prüfen, wenn die Auswahl eine Runde lang gleich bleibt
 			local settled = sig == seenSig or #photos <= 1
 			seenSig = sig
-			if settled and (dirty or sig ~= lastSig or (#photos <= SMALL and round - checkedAt >= RECHECK)) then
-				if check(photos) then lastSig, dirty, checkedAt = sig, false, round end
+			if settled and not dirty and sig == lastSig then
+				if round - glancedAt >= GLANCE then
+					glancedAt = round
+					dirty = glance()
+				end
+				if not dirty and round - sweptAt >= SWEEP then
+					-- hat sich etwas geändert, gleich beim nächsten Teil weitersehen
+					if not sweep() then sweptAt = round end
+				end
+			end
+			if settled and (dirty or sig ~= lastSig) then
+				if check(photos) then lastSig, dirty, glancedAt, sweptAt = sig, false, round, round end
 			end
 			-- bei sehr vielen Fotos seltener nachsehen, damit Lightroom flüssig bleibt
 			pause = math.max(TICK, math.min(3, (LrDate.currentTime() - t) * 4))

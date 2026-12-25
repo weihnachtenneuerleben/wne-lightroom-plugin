@@ -200,13 +200,13 @@ function IsoWindow.open(onClose)
 			return
 		end
 		progress:setCaption('Fotos prüfen …')
-		local list, cameras, skipped = IsoPhotos.inspect(catalog, photos, cfg.rules,
+		local list, cameras = IsoPhotos.inspect(catalog, photos, cfg.rules,
 			function() return progress:isCanceled() end,
 			function(i, n) progress:setPortionComplete(i, n) end)
 		progress:done()
 		if not list then return end
 
-		local c = IsoPhotos.count(list, skipped)
+		local c = IsoPhotos.count(list)
 		c.noSelection = noSelection
 		local f = LrView.osFactory()
 		if c.change == 0 then
