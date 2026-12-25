@@ -199,6 +199,18 @@ model.state.firstName = "Erika"; model.state.lastName = "Mustermann"; model.stat
 check(!model.canInstall, "nichts zu tun, Knopf aus")
 model.closePresets()
 check(!model.presets && !panel.canBecomeKey, "zurück zu den Fotos")
+// Tastatur zurückgeben, ohne dass die Leiste verschwindet
+model.openPresets()
+panel.makeKey()
+settle()
+check(panel.isKeyWindow, "Leiste hat die Tastatur")
+var vanished = false
+let watch = panel.observe(\.isVisible) { p, _ in if !p.isVisible { vanished = true } }
+model.closePresets()
+check(!panel.isKeyWindow && NSApp.keyWindow == nil, "Tastatur abgegeben")
+settle()
+check(panel.isVisible && !vanished && !panel.isKeyWindow, "Leiste blieb dabei sichtbar")
+watch.invalidate()
 settle()
 panel.setContentSize(view.fittingSize)
 settle()
@@ -229,6 +241,21 @@ settle()
 event(.leftMouseDown, arrow); event(.leftMouseUp, arrow)
 check(sent == [.update], "Pfeil installiert das Update: \(sent)")
 panel.orderOut(nil)
+
+// Anderes Programm vorne: über Lightroom, aber hinter dem anderen
+func screen(_ n: Int, _ pid: pid_t, _ x: CGFloat = 0, _ w: CGFloat = 1500) -> ScreenWindow {
+    ScreenWindow(number: n, pid: pid, frame: CGRect(x: x, y: 0, width: w, height: w == 1500 ? 900 : 100))
+}
+let spot = CGRect(x: 100, y: 100, width: 290, height: 400)
+func place(_ w: [ScreenWindow]) -> String {
+    Stacking.target(w, host: 7, panel: 99, frame: spot).map { "\($0.number) \($0.inPlace)" } ?? "keins"
+}
+check(place([screen(1, 5), screen(2, 7)]) == "2 false", "über Lightroom einsortieren")
+check(place([screen(1, 5), screen(99, 8), screen(2, 7)]) == "2 true", "liegt schon richtig")
+check(place([screen(99, 8), screen(1, 5), screen(2, 7)]) == "2 false", "liegt noch über dem anderen Programm")
+check(place([screen(1, 5)]) == "keins", "Lightroom nicht zu sehen")
+check(place([screen(3, 7, 0, 200)]) == "keins", "Meldungen von Lightroom zählen nicht")
+check(place([screen(4, 7, 1500), screen(2, 7)]) == "2 false", "zweites Fenster von Lightroom auf dem anderen Bildschirm")
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
 let area = NSRect(x: 0, y: 0, width: 1500, height: 900)

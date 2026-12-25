@@ -62,7 +62,7 @@ Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die bei
 
 **Einstellungen:** Zahnrad, Name oben in der Leiste und **Datei > Plug-in-Extras > Einstellungen...** führen zur selben Ansicht: Name, Installieren, Neu prüfen, Plugin-Update und zwei Schalter für den Start von Lightroom (die Leiste kommt, sobald der Katalog antwortet). Ohne Leiste, also auch unter Windows, öffnet der Menüpunkt ein kleines Fenster (`Settings.lua`). Nach neuen Entwicklungs-Presets oder einem Plugin-Update steht unten „Bitte Lightroom neu starten“, bis das geschehen ist. Nur solange diese Ansicht offen ist und jemand in ein Namensfeld klickt, bekommt die Leiste die Tastatur. Das Fenster **Presets synchronisieren...** bleibt im Menü, für Windows und solange die Leiste nicht in den Releases ist.
 
-Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Es beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Es ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
+Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Ist ein anderes Programm vorne, bleibt die Leiste über dem Fenster von Lightroom liegen, aber hinter dem anderen. Sie beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Das Programm ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
 
 ## Presets ändern und Plugin veröffentlichen
 
