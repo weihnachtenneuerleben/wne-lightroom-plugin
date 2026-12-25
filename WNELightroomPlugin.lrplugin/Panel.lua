@@ -59,7 +59,7 @@ local NUMBER = { change = true, fresh = true, total = true, noStory = true, pend
 --- Stand als Text für die Leiste
 function Panel.encode(s)
 	local lines = {}
-	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'export',
+	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'examples', 'export',
 		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction', 'startCheck', 'panelAtStart', 'page',
 		'busy', 'hidden' } do
 		local v = s[k]
@@ -279,10 +279,10 @@ local function loop()
 	end
 	-- Liste neu lesen, wenn sich die Datei geändert hat
 	local function loadStories()
-		local text = Files.readAll(LrPathUtils.child(LrPathUtils.parent(folder), 'stories.txt'))
-			or Files.readAll(LrPathUtils.child(_PLUGIN.path, 'stories.txt')) or ''
-		if text == storyText then return end
-		storyText = text
+		local own = Files.readAll(LrPathUtils.child(LrPathUtils.parent(folder), 'stories.txt'))
+		local text = own or Files.readAll(LrPathUtils.child(_PLUGIN.path, 'stories.txt')) or ''
+		if text == storyText and state.examples == not own then return end
+		storyText, state.examples = text, not own
 		local list, err = Stories.parse(text)
 		stories, state.storyNote = list or {}, err or ''
 		showStories()

@@ -301,7 +301,8 @@ struct PanelView: View {
         if !s.stories.isEmpty || !s.storyNote.isEmpty {
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             HStack {
-                Text("Stories").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                Text(s.examples ? "Stories (Beispiele)" : "Stories").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                    .help(s.examples ? "Erfundene Beispiele, noch keine eigene Liste. Ein Klick schreibt ihre Stichwörter trotzdem in die Fotos." : "")
                 Spacer()
                 if s.total > 0 && !s.stories.isEmpty {
                     Text(s.noStory == 0 ? "alle zugewiesen" : "\(s.noStory) ohne Story")

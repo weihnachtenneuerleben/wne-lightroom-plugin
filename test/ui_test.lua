@@ -492,6 +492,7 @@ local ok, err = pcall(function()
 			eq(shows('story=0|Chorprobe\n'), true, 'Story: Liste angezeigt')
 			eq(shows('noStory=257\n'), true, 'Story: ohne Story gezählt')
 			eq(shows('group=Bühne\nstory=0|Chorprobe\n'), true, 'Story: Bereich davor')
+			eq(shows('examples=1\n'), true, 'Story: mitgelieferte Liste als Beispiel gekennzeichnet')
 			assign('Chorprobe')
 		end,
 		function()
@@ -524,6 +525,7 @@ local ok, err = pcall(function()
 		rest, rest, rest, rest,
 		function()
 			eq(shows('story=0|Eigene\n') and not shows('Chorprobe'), true, 'Story: eigene Liste')
+			eq(shows('examples=\n'), true, 'Story: eigene Liste ist kein Beispiel')
 			eq(shows('total=0\n'), true, 'Story: ohne Auswahl gesperrt')
 			assign('Eigene')
 		end,

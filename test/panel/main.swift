@@ -115,6 +115,7 @@ check(open.missing == 0, "eingeklappt: während der Prüfung kein Hinweis")
 open.state.icon = "ok"
 open.state.stories = []
 check(open.missing == 0, "ohne Story-Liste kein Hinweis")
+check(PanelState(text: "examples=1\nEND")!.examples && !withStories.examples, "Beispiele erkannt")
 check(PanelState(text: "group=A\nstory=1|x\ngroup=B\nstory=0|y\nEND")!.stories.map(\.group) == ["A", "B"], "Bereiche gelesen")
 // Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie, Exportieren)
 model.state = withStories
@@ -302,6 +303,7 @@ if CommandLine.arguments.count > 1 {
     draw("15-klein-teils", "icon=ok\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
     draw("16-klein-beides", "icon=warn\nchange=9\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)
     draw("17-klein-fertig", "icon=ok\ntotal=24\nnoStory=0\npresetIcon=ok\nstory=24|x\nEND", compact: true)
+    draw("25-beispiele", s + "firstName=Erika\nlastName=Mustermann\ntotal=8\nnoStory=3\nexamples=1\ngroup=Vorbereitung\nstory=0|Lichterfahrt\nstory=0|Plätzchen\ngroup=Bühne\nstory=5|Chorprobe\nstory=0|Abschlusskonzert\nEND", group: "Bühne")
     draw("12-fehler", s + "storyNote=stories.txt Zeile 9 unlesbar\nEND")
     draw("2-passt", "icon=ok\nhead=Rauschreduzierung passt\nsub=24 Fotos ausgewählt\nchange=0\npresetIcon=warn\npresetText=2 Presets veraltet oder fehlen\nEND")
     draw("3-lang", "icon=warn\nhead=1284 Fotos brauchen Rauschreduzierung\nsub=2855 Fotos ausgewählt, 812 übersprungen (700 kein Raw, 112 ohne passende Regel)\nchange=1284\npresetIcon=error\npresetText=Kein Preset-Paket\nEND")

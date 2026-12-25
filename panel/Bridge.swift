@@ -25,6 +25,8 @@ struct PanelState: Equatable {
     var presetText = "Prüfe Presets …"
     var stories: [Story] = []
     var storyNote = ""
+    /// keine eigene Liste: die mitgelieferten, erfundenen Stories
+    var examples = false
     /// ausgewählte Fotos, und davon ohne Story
     var total = 0
     var noStory = 0
@@ -72,6 +74,7 @@ struct PanelState: Equatable {
             case "total": total = Int(value) ?? 0
             case "noStory": noStory = Int(value) ?? 0
             case "storyNote": storyNote = value
+            case "examples": examples = value == "1"
             case "export": export = value
             case "presetHead": presetHead = value
             case "presetSub": presetSub = value

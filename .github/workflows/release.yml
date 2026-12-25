@@ -1,4 +1,4 @@
-# Release beim Push eines Tags v<Version>: testen, prüfen, Zip bauen, veröffentlichen.
+# Release beim Push eines Tags v<Version>: testen, prüfen, Leiste und Zip bauen, veröffentlichen.
 # Release-Text: die Nachricht eines annotierten Tags (git tag -a), sonst automatisch.
 name: Release
 on:
@@ -7,7 +7,22 @@ on:
 permissions:
   contents: write
 jobs:
+  # Leiste für den Mac testen und bauen
+  panel:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh test/panel_test.sh
+      - run: sh tools/build-panel.sh
+      - name: Einpacken (tar behält die Ausführrechte)
+        run: tar -cf leiste.tar -C WNELightroomPlugin.lrplugin "WNE Leiste.app"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: leiste
+          path: leiste.tar
+          retention-days: 1
   release:
+    needs: panel
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,6 +43,11 @@ jobs:
         run: sh tools/check-release.sh "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: leiste
+      - name: Leiste ins Plugin legen
+        run: tar -xf leiste.tar -C WNELightroomPlugin.lrplugin
       - name: Zip bauen
         run: sh tools/zip-plugin.sh
       - name: Release anlegen
