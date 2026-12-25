@@ -342,7 +342,6 @@ struct PanelView: View {
                 } else {
                     Text(initials).font(.system(size: 9, weight: .bold)).foregroundColor(night)
                         .frame(width: 20, height: 20).background(Circle().fill(gold))
-                    Text(s.firstName + " " + s.lastName).font(.system(size: 11)).foregroundColor(.white.opacity(0.75)).lineLimit(1)
                 }
             }
             .foregroundColor(gold).frame(height: 20).contentShape(Rectangle())
@@ -351,7 +350,8 @@ struct PanelView: View {
         // solange nichts bekannt ist, auch nichts behaupten
         .opacity(s.nameMissing || !initials.isEmpty ? 1 : 0)
         .disabled(model.presets || model.stale)
-        .help(s.nameMissing ? "Bitte deinen Namen eintragen" : "Dieser Name steht in jedem exportierten Dateinamen. Klicken zum Ändern")
+        .help(s.nameMissing ? "Bitte deinen Namen eintragen" : s.firstName + " " + s.lastName + ": steht in jedem exportierten Dateinamen. Klicken zum Ändern")
+        .accessibilityLabel(s.nameMissing ? "Name fehlt" : s.firstName + " " + s.lastName)
     }
 
     private func option(_ label: String, _ key: String, _ on: Bool) -> some View {

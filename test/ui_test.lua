@@ -638,8 +638,18 @@ local ok, err = pcall(function()
 	start()
 	eq(opened, before, 'Start: ohne Wunsch keine Leiste')
 	prefs.panelAtStart = true
+	-- der Katalog antwortet erst beim dritten Versuch
+	local app, tries = mods.LrApplication, 0
+	local catalog = app.activeCatalog
+	app.activeCatalog = function()
+		tries = tries + 1
+		if tries < 3 then error('noch nicht bereit') end
+		return catalog()
+	end
 	play({ rest }, 'Init.lua')
+	app.activeCatalog = catalog
 	eq(opened, before + 1, 'Start: Leiste eingeblendet')
+	eq(tries >= 3, true, 'Start: auf den Katalog gewartet')
 	prefs.panelAtStart = false
 	ExifTool.addDate, midExport = addDate, nil
 	targets, target = { photo }, photo
