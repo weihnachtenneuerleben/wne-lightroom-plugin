@@ -17,6 +17,8 @@ final class PanelModel: ObservableObject {
     @Published var last = ""
     /// Name merken und Presets installieren
     var save: (String, String) -> Void = { _, _ in }
+    /// Schalter der Einstellungen, z. B. "startCheck=0"
+    var set: (String) -> Void = { _ in }
     /// Tastatur an Lightroom zurückgeben
     var release: () -> Void = {}
     var toggle: () -> Void = {}
@@ -30,6 +32,13 @@ final class PanelModel: ObservableObject {
     private func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
     var nameChanged: Bool { trim(first) != state.firstName || trim(last) != state.lastName }
     var canInstall: Bool { idle && !trim(first).isEmpty && !trim(last).isEmpty && (state.pending > 0 || nameChanged) }
+
+    /// neuer Stand vom Plugin
+    func show(_ new: PanelState) {
+        let asked = !new.page.isEmpty && new.page != state.page
+        state = new
+        if asked { openPresets() }
+    }
 
     func openPresets() {
         first = state.firstName
@@ -77,7 +86,8 @@ final class PanelModel: ObservableObject {
 }
 
 private let night = Color(red: 0.11, green: 0.12, blue: 0.13)
-private let gold = Color(red: 0.87, green: 0.72, blue: 0.45)
+/// WNE-Gold #e3bc65
+private let gold = Color(.sRGB, red: 0xe3 / 255, green: 0xbc / 255, blue: 0x65 / 255)
 
 private func symbol(_ icon: String) -> (String, Color) {
     switch icon {
@@ -321,10 +331,57 @@ struct PanelView: View {
         }
     }
 
+    /// wer hier exportiert: sein Name steht in jedem Dateinamen
+    private var person: some View {
+        let s = model.state
+        let initials = String(s.firstName.prefix(1) + s.lastName.prefix(1)).uppercased()
+        return Button(action: model.openPresets) {
+            HStack(spacing: 6) {
+                if s.nameMissing || initials.isEmpty {
+                    Image(systemName: "person.crop.circle.badge.exclamationmark").font(.system(size: 14))
+                    Text("Name fehlt").font(.system(size: 11, weight: .semibold))
+                } else {
+                    Text(initials).font(.system(size: 9, weight: .bold)).foregroundColor(night)
+                        .frame(width: 20, height: 20).background(Circle().fill(gold))
+                }
+            }
+            .foregroundColor(gold).frame(height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).padding(.leading, 8)
+        // solange nichts bekannt ist, auch nichts behaupten
+        .opacity(s.nameMissing || !initials.isEmpty ? 1 : 0)
+        .disabled(model.presets || model.stale)
+        .help(s.nameMissing ? "Bitte deinen Namen eintragen" : s.firstName + " " + s.lastName + ": steht in jedem exportierten Dateinamen. Klicken zum Ändern")
+        .accessibilityLabel(s.nameMissing ? "Name fehlt" : s.firstName + " " + s.lastName)
+    }
+
+    private func option(_ label: String, _ key: String, _ on: Bool) -> some View {
+        Button { model.set(key + (on ? "=0" : "=1")) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 14)).foregroundColor(on ? gold : .white.opacity(0.45))
+                Text(label).font(.system(size: 12)).foregroundColor(.white.opacity(0.9)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 24).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(!model.idle)
+        .accessibilityLabel(label + (on ? ", an" : ", aus"))
+    }
+
     private var header: some View {
         HStack(spacing: 4) {
             Brand()
-            Spacer()
+            person
+            Spacer(minLength: 4)
+            if !model.state.pluginAction.isEmpty && !model.stale {
+                Button { model.send(.update) } label: {
+                    Image(systemName: "arrow.down.circle.fill").font(.system(size: 14)).foregroundColor(gold)
+                        .frame(width: 22, height: 20).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(!model.idle)
+                .help(model.state.pluginNote + ". Klicken zum " + (model.state.pluginAction == "Installieren" ? "Installieren" : "Herunterladen"))
+                .accessibilityLabel(model.state.pluginNote)
+            }
             IconButton(icon: "chevron.up", label: "Leiste einklappen", action: { if model.presets { model.closePresets() }; model.toggle() })
             IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
         }
@@ -356,11 +413,12 @@ struct PanelView: View {
             Button(action: model.closePresets) {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold))
-                    Text("Zurück zu den Fotos").font(.system(size: 12))
+                    Text("Einstellungen").font(.system(size: 13, weight: .semibold))
+                    Spacer()
                 }
-                .foregroundColor(.white.opacity(0.7)).frame(height: 20).contentShape(Rectangle())
+                .foregroundColor(.white.opacity(0.9)).frame(height: 20).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain).help("Zurück zu den Fotos").accessibilityLabel("Zurück zu den Fotos")
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: icon.0).foregroundColor(icon.1).font(.system(size: 15))
                 VStack(alignment: .leading, spacing: 3) {
@@ -389,6 +447,12 @@ struct PanelView: View {
                 Button("Neu prüfen") { model.send(.refresh) }
                     .buttonStyle(PillStyle()).disabled(!model.idle)
                     .help("Sieht sofort auf GitHub nach neuen Presets")
+            }
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Beim Start von Lightroom").font(.system(size: 12, weight: .semibold)).foregroundColor(.white).padding(.bottom, 4)
+                option("Leiste einblenden", "panelAtStart", s.panelAtStart)
+                option("Neue Presets und Versionen melden", "startCheck", s.startCheck)
             }
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             if !s.pluginNote.isEmpty {
@@ -457,7 +521,7 @@ struct PanelView: View {
                         .frame(width: 28, height: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).disabled(model.stale).opacity(model.stale ? 0.4 : 1)
-                .help("Name, Presets und Updates").accessibilityLabel("Name, Presets und Updates")
+                .help("Einstellungen: Name, Presets und Updates").accessibilityLabel("Einstellungen: Name, Presets und Updates")
             }
             .frame(height: 28)
         }

@@ -3,17 +3,17 @@
 <defs></defs>
 <rect width="960" height="220" rx="16" fill="#1f2124"/>
 <rect x="24" y="24" width="296" height="172" rx="12" fill="#2a2d31" stroke="#3d4147"/>
-<g transform="translate(66 66)"><g fill="none" stroke="#dbb878" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-16 4a16 16 0 0 1 28-14M16-4a16 16 0 0 1-28 14M12-20v10H2M-12 20V10H-2"/></g></g>
+<g transform="translate(66 66)"><g fill="none" stroke="#e3bc65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-16 4a16 16 0 0 1 28-14M16-4a16 16 0 0 1-28 14M12-20v10H2M-12 20V10H-2"/></g></g>
 <text x="48" y="122" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="600" fill="#ffffff" text-anchor="start">Presets aktuell</text>
 <text x="48" y="150" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">Das ganze Team arbeitet</text>
 <text x="48" y="174" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">mit denselben Presets.</text>
 <rect x="332" y="24" width="296" height="172" rx="12" fill="#2a2d31" stroke="#3d4147"/>
-<g transform="translate(374 66)"><g fill="none" stroke="#dbb878" stroke-width="3" stroke-linecap="round"><path d="M-18-10H18M-18 10H18"/><circle cx="-5" cy="-10" r="5" fill="#2a2d31"/><circle cx="7" cy="10" r="5" fill="#2a2d31"/></g></g>
+<g transform="translate(374 66)"><g fill="none" stroke="#e3bc65" stroke-width="3" stroke-linecap="round"><path d="M-18-10H18M-18 10H18"/><circle cx="-5" cy="-10" r="5" fill="#2a2d31"/><circle cx="7" cy="10" r="5" fill="#2a2d31"/></g></g>
 <text x="356" y="122" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="600" fill="#ffffff" text-anchor="start">Weniger Rauschen</text>
 <text x="356" y="150" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">Passend zur ISO,</text>
 <text x="356" y="174" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">für viele Fotos auf einmal.</text>
 <rect x="640" y="24" width="296" height="172" rx="12" fill="#2a2d31" stroke="#3d4147"/>
-<g transform="translate(682 66)"><g fill="none" stroke="#dbb878" stroke-width="3" stroke-linejoin="round"><path d="M-17-13H2L18 0 2 13H-17Z"/><circle cx="4" cy="0" r="2.5" fill="#dbb878"/></g></g>
+<g transform="translate(682 66)"><g fill="none" stroke="#e3bc65" stroke-width="3" stroke-linejoin="round"><path d="M-17-13H2L18 0 2 13H-17Z"/><circle cx="4" cy="0" r="2.5" fill="#e3bc65"/></g></g>
 <text x="664" y="122" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="600" fill="#ffffff" text-anchor="start">Export fertig benannt</text>
 <text x="664" y="150" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">Datum und dein Name</text>
 <text x="664" y="174" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">stehen im Dateinamen.</text>

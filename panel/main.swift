@@ -42,6 +42,11 @@ final class App: NSObject, NSApplicationDelegate {
             self.model.waiting = true
             self.waitingSince = Date()
         }
+        model.set = { [weak self] what in
+            guard let self, self.bridge.send(.set, what) else { return }
+            self.model.waiting = true
+            self.waitingSince = Date()
+        }
         model.release = { [weak self] in self?.panel.giveBackKeyboard() }
         model.close = { [weak self] in
             self?.bridge.send(.close)
@@ -119,7 +124,7 @@ final class App: NSObject, NSApplicationDelegate {
         ticks += 1
         if let (state, age) = bridge.read() {
             if state != model.state {
-                model.state = state
+                model.show(state)
                 if !state.busy { model.waiting = false }
             }
             let stale = age > 20

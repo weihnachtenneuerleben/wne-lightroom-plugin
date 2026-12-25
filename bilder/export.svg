@@ -10,8 +10,8 @@
 <text x="299.4" y="112" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="middle">Uhrzeit</text>
 <text x="245.2" y="69" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="30" font-weight="600" fill="#ffffff" text-anchor="start" textLength="108.4" lengthAdjust="spacingAndGlyphs">193015</text>
 <text x="353.6" y="69" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="30" font-weight="600" fill="#b4b8be" text-anchor="start" textLength="18.1" lengthAdjust="spacingAndGlyphs">-</text>
-<rect x="368.6" y="34" width="276.9" height="50" rx="8" fill="#dbb878" stroke="#dbb878"/>
-<text x="507.1" y="112" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#dbb878" text-anchor="middle">dein Name</text>
+<rect x="368.6" y="34" width="276.9" height="50" rx="8" fill="#e3bc65" stroke="#e3bc65"/>
+<text x="507.1" y="112" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#e3bc65" text-anchor="middle">dein Name</text>
 <text x="371.6" y="69" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="30" font-weight="600" fill="#1f2124" text-anchor="start" textLength="270.9" lengthAdjust="spacingAndGlyphs">ErikaMustermann</text>
 <text x="642.5" y="69" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="30" font-weight="600" fill="#b4b8be" text-anchor="start" textLength="18.1" lengthAdjust="spacingAndGlyphs">-</text>
 <rect x="657.6" y="34" width="150.5" height="50" rx="8" fill="#2a2d31" stroke="#3d4147"/>
@@ -20,5 +20,5 @@
 <text x="805.1" y="69" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="30" font-weight="600" fill="#b4b8be" text-anchor="start" textLength="72.2" lengthAdjust="spacingAndGlyphs">.jpg</text>
 <rect x="305" y="140" width="350" height="48" rx="24" fill="#2a2d31" stroke="#3d4147"/>
 <text x="330" y="170" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#b4b8be" text-anchor="start">Stichwort im Foto</text>
-<text x="630" y="170" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="18" font-weight="600" fill="#dbb878" text-anchor="end">20271210</text>
+<text x="630" y="170" font-family="Menlo,Consolas,'Liberation Mono',monospace" font-size="18" font-weight="600" fill="#e3bc65" text-anchor="end">20271210</text>
 </svg>

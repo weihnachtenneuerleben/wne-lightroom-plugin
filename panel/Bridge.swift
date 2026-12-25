@@ -2,7 +2,7 @@
 // Austausch mit dem Plugin über kleine Textdateien (Gegenstück: Panel.lua).
 //   stand.txt    Plugin -> Leiste: Zeilen "name=wert", letzte Zeile END
 //                (story=Anzahl|Name je Story, davor group=Bereich)
-//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, evtl. Angabe (Story oder Name), END
+//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, evtl. Angabe (Story, Name, Schalter), END
 //   leiste.txt   Leiste -> Plugin: Lebenszeichen (zählt hoch)
 import Foundation
 
@@ -45,6 +45,10 @@ struct PanelState: Equatable {
     var pluginNote = ""
     /// Beschriftung des Knopfs zum Plugin-Update, leer = keiner
     var pluginAction = ""
+    var startCheck = true
+    var panelAtStart = false
+    /// ändert sich, wenn im Menü „Einstellungen“ gewählt wurde
+    var page = ""
     var busy = false
     var hidden = false
 
@@ -81,6 +85,9 @@ struct PanelState: Equatable {
             case "version": version = value
             case "pluginNote": pluginNote = value
             case "pluginAction": pluginAction = value
+            case "startCheck": startCheck = value == "1"
+            case "panelAtStart": panelAtStart = value == "1"
+            case "page": page = value
             case "group": group = value
             case "story":
                 guard let bar = value.firstIndex(of: "|"), let n = Int(value[..<bar]) else { continue }
@@ -94,7 +101,7 @@ struct PanelState: Equatable {
     init() {}
 }
 
-enum Command: String { case apply, look, story, export, preview, install, refresh, update, close }
+enum Command: String { case apply, look, story, export, preview, install, refresh, update, set, close }
 
 final class Bridge {
     let folder: URL

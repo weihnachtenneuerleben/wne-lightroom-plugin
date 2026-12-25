@@ -34,7 +34,7 @@ Eine neue Version zeigt der **Zusatzmodul-Manager** beim WNE Lightroom Plugin un
 ## Gut zu wissen
 
 - Deine eigenen Presets bleiben unberührt.
-- Deinen Namen änderst du im Zusatzmodul-Manager unter **Einstellungen**.
+- Deinen Namen änderst du unter **Datei > Plug-in-Extras > Einstellungen...**
 - Die Lightroom-Einstellung „Vorgaben mit Katalog speichern“ muss aus sein, sonst findet das Plugin die Presets nicht.
 
 Technik, Regeln und Veröffentlichung: [ENTWICKLUNG.md](ENTWICKLUNG.md). Lizenz: [MIT](LICENSE), enthält [ExifTool](https://exiftool.org/) von Phil Harvey.

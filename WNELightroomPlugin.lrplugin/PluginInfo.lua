@@ -1,18 +1,18 @@
 --[[----------------------------------------------------------------------------
 PluginInfo.lua
 Eigener Bereich im Zusatzmodul-Manager: Icon, Kurzbeschreibung, Version,
-Name für die Export-Dateien, Prüfung beim Start,
+Einstellungen (siehe Settings.lua),
 Updates (prüfen, „Was ist neu“, installieren; siehe Update.lua).
 ------------------------------------------------------------------------------]]
 
 local LrFileUtils = import 'LrFileUtils'
 local LrHttp = import 'LrHttp'
 local LrPathUtils = import 'LrPathUtils'
-local LrPrefs = import 'LrPrefs'
 local LrTasks = import 'LrTasks'
 local LrView = import 'LrView'
 
 local PresetLogic = require 'PresetLogic'
+local Settings = require 'Settings'
 local Update = require 'Update'
 
 local bind = LrView.bind
@@ -70,42 +70,11 @@ local function updateSection(f, props)
 	return rows
 end
 
--- Name und Prüfung beim Start; gespeichert wird beim Schließen (endDialog)
+-- gespeichert wird beim Schließen (endDialog)
 local function settingsSection(f, props)
-	local prefs = LrPrefs.prefsForPlugin()
-	props.WNE_firstName = prefs.firstName or ''
-	props.WNE_lastName = prefs.lastName or ''
-	props.WNE_startCheck = prefs.startCheck ~= false
-	return {
-		title = 'Einstellungen',
-		bind_to_object = props,
-		spacing = f:control_spacing(),
-		f:row {
-			spacing = f:label_spacing(),
-			f:static_text { title = 'Vorname' },
-			f:edit_field { value = bind 'WNE_firstName', width_in_chars = 14, immediate = true },
-			f:spacer { width = 10 },
-			f:static_text { title = 'Nachname' },
-			f:edit_field { value = bind 'WNE_lastName', width_in_chars = 14, immediate = true },
-		},
-		f:static_text {
-			title = 'Der Name kommt in jeden exportierten Dateinamen. Nach einer Änderung einmal Presets synchronisieren.',
-			font = '<system/small>',
-		},
-		f:checkbox { title = 'Beim Start von Lightroom auf neue Presets und Plugin-Versionen prüfen', value = bind 'WNE_startCheck' },
-	}
-end
-
-local function endDialog(props)
-	-- Bereich nie aufgebaut: nichts zu speichern
-	if props.WNE_startCheck == nil then return end
-	local prefs = LrPrefs.prefsForPlugin()
-	prefs.startCheck = props.WNE_startCheck
-	-- halbe Namen nicht übernehmen, der bisherige bleibt
-	if PresetLogic.nameComplete(props.WNE_firstName, props.WNE_lastName) then
-		prefs.firstName = props.WNE_firstName
-		prefs.lastName = props.WNE_lastName
-	end
+	local rows = Settings.rows(f, props)
+	rows.title = 'Einstellungen'
+	return rows
 end
 
 local function sectionsForTopOfDialog(f, props)
@@ -156,5 +125,5 @@ end
 
 return {
 	sectionsForTopOfDialog = sectionsForTopOfDialog,
-	endDialog = endDialog,
+	endDialog = Settings.save,
 }
