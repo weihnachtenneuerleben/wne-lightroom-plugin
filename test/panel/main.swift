@@ -199,6 +199,12 @@ model.state.firstName = "Erika"; model.state.lastName = "Mustermann"; model.stat
 check(!model.canInstall, "nichts zu tun, Knopf aus")
 model.closePresets()
 check(!model.presets && !panel.canBecomeKey, "zurück zu den Fotos")
+settle()
+panel.setContentSize(view.fittingSize)
+settle()
+let gear = at(290 - 14 - 14, view.fittingSize.height - 14 - 14)
+event(.leftMouseDown, gear); event(.leftMouseUp, gear)
+check(model.presets, "Zahnrad öffnet Name und Presets")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen

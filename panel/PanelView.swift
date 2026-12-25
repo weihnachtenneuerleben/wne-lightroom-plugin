@@ -452,9 +452,12 @@ struct PanelView: View {
                 Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
                 Text(s.presetText).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
                 Spacer()
-                Button("Presets …") { model.openPresets() }
-                    .buttonStyle(PillStyle())
-                    .disabled(model.stale)
+                Button { model.openPresets() } label: {
+                    Image(systemName: "gearshape.fill").font(.system(size: 14)).foregroundColor(.white.opacity(0.75))
+                        .frame(width: 28, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(model.stale).opacity(model.stale ? 0.4 : 1)
+                .help("Name, Presets und Updates").accessibilityLabel("Name, Presets und Updates")
             }
             .frame(height: 28)
         }

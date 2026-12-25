@@ -60,7 +60,7 @@ Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die bei
 
 **Exportieren:** Der Knopf unter den Stories exportiert die ausgewählten Fotos mit dem installierten Preset WNE Social Media, ohne Export-Dialog (`Export.lua`). Er ist frei, sobald jedes ausgewählte Foto eine Story hat. Größe, Ordner und Dateiname kommen aus dem Preset. Ohne eingetragenen Namen führt er stattdessen zum Namensfeld. Das Datumsstichwort schreibt der Export selbst.
 
-**Presets:** „Presets …“ wechselt in der Leiste zu Name, Installieren, Neu prüfen und Plugin-Update. Nur solange diese Ansicht offen ist und jemand in ein Namensfeld klickt, bekommt die Leiste die Tastatur. Das Fenster **Presets synchronisieren...** bleibt im Menü, für Windows und solange die Leiste nicht in den Releases ist.
+**Presets:** Das Zahnrad wechselt in der Leiste zu Name, Installieren, Neu prüfen und Plugin-Update. Nur solange diese Ansicht offen ist und jemand in ein Namensfeld klickt, bekommt die Leiste die Tastatur. Das Fenster **Presets synchronisieren...** bleibt im Menü, für Windows und solange die Leiste nicht in den Releases ist.
 
 Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Es beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Es ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
 
