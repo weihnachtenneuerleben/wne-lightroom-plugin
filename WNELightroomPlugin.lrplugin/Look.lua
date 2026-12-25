@@ -11,7 +11,7 @@ local IsoRules = require 'IsoRules'
 local Look = {}
 
 Look.FILE = 'develop/WNE farbe.xmp'
-Look.NAME = 'farbe'
+Look.NAME = 'Farbe'
 
 -- Angaben über das Preset selbst, keine Einstellungen
 local ABOUT = {}
