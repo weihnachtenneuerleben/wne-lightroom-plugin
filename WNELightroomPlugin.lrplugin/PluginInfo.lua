@@ -48,7 +48,7 @@ local function updateSection(f, props)
 	if Update.isGitCheckout() then
 		hint = 'Läuft aus einem git-Checkout – bitte mit git aktualisieren.'
 	elseif not MAC_ENV then
-		hint = 'Unter Windows: Zip über „Was ist neu“ laden und den Ordner WNEPresetSync.lrplugin ersetzen.'
+		hint = 'Unter Windows: Zip über „Was ist neu“ laden und den Ordner WNELightroomPlugin.lrplugin ersetzen.'
 	end
 	local rows = {
 		title = 'Updates',
@@ -115,7 +115,7 @@ local function sectionsForTopOfDialog(f, props)
 	local version = PresetLogic.versionOfInfo(text) or '?'
 	return {
 		{
-			title = 'WNE Preset Sync',
+			title = 'WNE Lightroom Plugin',
 			f:row {
 				spacing = f:control_spacing() * 2,
 				f:picture { value = _PLUGIN:resourceId('icon.png') },
@@ -143,7 +143,7 @@ local function sectionsForTopOfDialog(f, props)
 						},
 						f:push_button {
 							title = 'Anleitung',
-							action = function() LrHttp.openUrlInBrowser('https://github.com/weihnachtenneuerleben/wne-lightroom-preset-sync#readme') end,
+							action = function() LrHttp.openUrlInBrowser('https://github.com/weihnachtenneuerleben/wne-lightroom-plugin#readme') end,
 						},
 					},
 				},

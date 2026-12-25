@@ -1,5 +1,5 @@
 -- Tests für IsoRules (Rauschreduzierung nach ISO): lua test/iso_test.lua
-package.path = 'WNEPresetSync.lrplugin/?.lua;' .. package.path
+package.path = 'WNELightroomPlugin.lrplugin/?.lua;' .. package.path
 local R = require 'IsoRules'
 
 local n = 0

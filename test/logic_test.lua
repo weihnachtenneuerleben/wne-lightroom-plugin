@@ -1,14 +1,14 @@
 -- lua test/logic_test.lua  (aus dem Repo-Ordner)
-package.path = 'WNEPresetSync.lrplugin/?.lua;' .. package.path
+package.path = 'WNELightroomPlugin.lrplugin/?.lua;' .. package.path
 local L = require 'PresetLogic'
 local function read(p) local f = assert(io.open(p, 'rb')) local s = f:read('*a') f:close() return s end
 local n = 0
 local function eq(a, b, msg) n = n + 1; assert(a == b, msg .. ': ' .. tostring(a) .. ' ~= ' .. tostring(b)) end
 
-eq(L.presetId('develop', read('WNEPresetSync.lrplugin/presets/develop/WNE farbe.xmp')), '60F806ED0C6A4440AF9C3C7A017A185E', 'UUID farbe')
-eq(L.presetId('develop', read('WNEPresetSync.lrplugin/presets/develop/WNE b&w 2025.xmp')), '8E3A56FD5E2247B2BB983393A1A61A64', 'UUID b&w')
-eq(L.presetId('export', read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')), '55DFC13A-B09D-49B3-ABE2-536E5A1367C9', 'id Social')
-eq(L.presetId('export', read('WNEPresetSync.lrplugin/presets/export/WNE raw.lrtemplate')), '4CBE3973-8440-47DD-8EEC-8C6A17E8DB66', 'id raw')
+eq(L.presetId('develop', read('WNELightroomPlugin.lrplugin/presets/develop/WNE farbe.xmp')), '60F806ED0C6A4440AF9C3C7A017A185E', 'UUID farbe')
+eq(L.presetId('develop', read('WNELightroomPlugin.lrplugin/presets/develop/WNE b&w 2025.xmp')), '8E3A56FD5E2247B2BB983393A1A61A64', 'UUID b&w')
+eq(L.presetId('export', read('WNELightroomPlugin.lrplugin/presets/export/WNE Social Media.lrtemplate')), '55DFC13A-B09D-49B3-ABE2-536E5A1367C9', 'id Social')
+eq(L.presetId('export', read('WNELightroomPlugin.lrplugin/presets/export/WNE raw.lrtemplate')), '4CBE3973-8440-47DD-8EEC-8C6A17E8DB66', 'id raw')
 eq(L.decide('a', nil, nil), 'install', 'neu')
 eq(L.decide('a', 'a', nil), 'current', 'gleich')
 eq(L.decide('a', 'b', nil), 'update', 'anders')
@@ -26,10 +26,10 @@ eq(table.concat(L.backupParts('/base', '/anders/x.xmp'), '|'), 'x.xmp', 'Backup:
 eq(table.concat(L.backupParts('/base', '/base2/x.xmp'), '|'), 'x.xmp', 'Backup: kein falscher Praefix')
 eq(L.fileName('Erika', 'Mustermann'), 'ErikaMustermann', 'Name')
 eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
-local social = read('WNEPresetSync.lrplugin/presets/export/WNE Social Media.lrtemplate')
+local social = read('WNELightroomPlugin.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNEPresetSync.lrplugin/Info.lua')), '0.13.0', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.14.0', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -53,7 +53,7 @@ eq(select(3, R.row({ item = { kind = 'develop' }, state = 'current' }, false)), 
 eq((R.row({ item = { kind = 'develop' }, state = 'moved' }, false)), 'ok', 'moved: ok')
 eq(R.pending(out({ 'moved', 'installed' })), 0, 'nach dem Installieren nichts offen')
 -- Paket
-local man = read('WNEPresetSync.lrplugin/presets/manifest.txt')
+local man = read('WNELightroomPlugin.lrplugin/presets/manifest.txt')
 local items = assert(L.parseManifest(man))
 eq(#items, 5, 'Manifest: 5 Presets')
 eq(items[2].file, 'develop/WNE b&w 2025.xmp', 'Manifest: Pfad')
@@ -66,7 +66,7 @@ eq(L.releaseTag('{"url":"x","tag_name": "2026.12.1","name":"y"}'), '2026.12.1', 
 eq(L.releaseTag('{"tag_name":"../x"}'), nil, 'Release-Tag ungültig')
 eq(L.urlPath('develop/WNE b&w 2025.xmp'), 'develop/WNE%20b%26w%202025.xmp', 'URL-Pfad')
 for _, it in ipairs(items) do
-	local f = io.open('WNEPresetSync.lrplugin/presets/' .. it.file, 'rb')
+	local f = io.open('WNELightroomPlugin.lrplugin/presets/' .. it.file, 'rb')
 	eq(f ~= nil, true, 'Datei vorhanden: ' .. it.file)
 	if f then f:close() end
 end
@@ -87,8 +87,8 @@ eq(L.newerPlugin('0.5.0', 'v0.5.0'), nil, 'gleiche Version')
 eq(L.newerPlugin('0.6.0', 'v0.5.0'), nil, 'aeltere Version')
 eq(L.newerPlugin('0.5.0', nil), nil, 'kein Tag')
 eq(L.releaseTag('{"tag_name":"v0.6.0"}'), 'v0.6.0', 'Plugin-Tag')
-eq(L.pluginZipUrl('v0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightroom-preset-sync/releases/download/v0.7.0/WNEPresetSync-0.7.0.zip', 'Zip-Adresse')
-eq(L.pluginZipUrl('0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightroom-preset-sync/releases/download/0.7.0/WNEPresetSync-0.7.0.zip', 'Zip-Adresse ohne v')
+eq(L.pluginZipUrl('v0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightroom-plugin/releases/download/v0.7.0/WNELightroomPlugin-0.7.0.zip', 'Zip-Adresse')
+eq(L.pluginZipUrl('0.7.0'), 'https://github.com/weihnachtenneuerleben/wne-lightroom-plugin/releases/download/0.7.0/WNELightroomPlugin-0.7.0.zip', 'Zip-Adresse ohne v')
 eq(L.pluginZipUrl("v0.7.0'; rm -rf ~"), nil, 'Zip-Adresse: nichts Fremdes')
 eq(L.pluginZipUrl('v0.7'), nil, 'Zip-Adresse: unvollstaendige Version')
 eq(L.pluginZipUrl(nil), nil, 'Zip-Adresse: kein Tag')

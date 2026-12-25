@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")/.."
 REPO=weihnachtenneuerleben/wne-lightroom-presets
-P=WNEPresetSync.lrplugin/presets
+P=WNELightroomPlugin.lrplugin/presets
 TAG=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
 case "$TAG" in ''|*[!A-Za-z0-9._-]*) echo "FEHLER: ungültiger Tag '$TAG'"; exit 1;; esac
 if [ "$(tr -d ' \r\n' < "$P/VERSION")" = "$TAG" ]; then

@@ -1,6 +1,6 @@
 -- Läuft die Fenster und die Prüfung beim Start gegen ein nachgebautes Lightroom:
 -- lua test/ui_test.lua [windows] (aus dem Repo-Ordner). Ersetzt keinen Test in Lightroom.
-local PLUGIN = 'WNEPresetSync.lrplugin'
+local PLUGIN = 'WNELightroomPlugin.lrplugin'
 package.path = PLUGIN .. '/?.lua;' .. package.path
 local n = 0
 local function eq(a, b, what)
@@ -84,7 +84,7 @@ local mods = {
 			requests = requests + 1
 			if not online then return nil end
 			if url:find('api.github.com', 1, true) then
-				local tag = url:find('preset-sync', 1, true) and PLUGIN_TAG or PKG
+				local tag = url:find('lightroom-plugin', 1, true) and PLUGIN_TAG or PKG
 				return '{"tag_name":"' .. tag .. '"}', { status = 200 }
 			end
 			local file = url:match('/' .. PKG:gsub('%.', '%%.') .. '/(.*)$'):gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)
@@ -131,17 +131,21 @@ local WNE = ADOBE .. '/CameraRaw/Settings/WNE/WNE farbe.xmp'
 local SOCIAL = ADOBE .. '/Lightroom/Export Presets/WNE/WNE Social Media.lrtemplate'
 
 local ok, err = pcall(function()
+	-- Umbenennung: vorhandenes Backup zieht einmal um
+	os.execute('mkdir -p ' .. q(ADOBE .. '/Lightroom/WNE Preset Sync/Backup/alt'))
 	-- Start ohne Internet: still, kein Rückfall auf ältere Pakete
 	online = false
 	start()
 	eq(#dialogs, 0, 'offline still')
+	eq(sh('ls ' .. q(ADOBE .. '/Lightroom')):find('Preset Sync', 1, true), nil, 'alter Ordner weg')
+	eq(sh('ls ' .. q(ADOBE .. '/Lightroom/WNE Lightroom Plugin/Backup')):find('alt', 1, true) ~= nil, true, 'Backup übernommen')
 	online = true
 
 	-- erster Start: einrichten, Fenster mit Namensfeld
 	start()
 	eq(said('[Einrichten]'), true, 'erster Start')
 	eq(has(window, 'Vorname*'), true, 'Namensfeld beim ersten Mal')
-	eq(has(window, 'WNE Preset Sync'), true, 'Kopf')
+	eq(has(window, 'WNE Lightroom Plugin'), true, 'Kopf')
 	eq(read(WNE), nil, 'noch nichts installiert')
 	start()
 	eq(#dialogs, 0, 'derselbe Hinweis nur einmal')
@@ -183,7 +187,7 @@ local ok, err = pcall(function()
 	prefs.startNotice = nil
 	start()
 	eq(read(WNE):find('alt -->', 1, true), nil, 'aktualisiert')
-	eq(sh('grep -rl "alt -->" ' .. q(ADOBE .. '/Lightroom/WNE Preset Sync/Backup')) ~= '', true, 'Backup')
+	eq(sh('grep -rl "alt -->" ' .. q(ADOBE .. '/Lightroom/WNE Lightroom Plugin/Backup')) ~= '', true, 'Backup')
 
 	-- abgeschaltet
 	prefs.startCheck, prefs.startNotice = false, nil
@@ -205,7 +209,7 @@ local ok, err = pcall(function()
 	eq(requests, 0, 'keine Abfrage innerhalb von 6 Stunden')
 	online = false
 	eq(Source.load().version, PKG, 'offline: Zwischenspeicher neuer')
-	local root = ADOBE .. '/Lightroom/WNE Preset Sync/Paket/'
+	local root = ADOBE .. '/Lightroom/WNE Lightroom Plugin/Paket/'
 	os.rename(root .. PKG, root .. '2020.1.1')
 	f = io.open(root .. 'aktuell.txt', 'wb') f:write('2020.1.1') f:close()
 	eq(Source.load().source, 'bundled', 'offline: mitgeliefertes Paket neuer')

@@ -18,7 +18,7 @@ jobs:
       - run: lua5.1 test/ui_test.lua windows
       - run: sh test/exiftool_test.sh lua5.1
       - name: Syntax aller Plugin-Dateien
-        run: for f in WNEPresetSync.lrplugin/*.lua; do luac5.1 -p "$f"; done
+        run: for f in WNELightroomPlugin.lrplugin/*.lua; do luac5.1 -p "$f"; done
   # Datumsstichwort mit dem mitgelieferten Perl auf einem echten Windows
   windows:
     runs-on: windows-latest

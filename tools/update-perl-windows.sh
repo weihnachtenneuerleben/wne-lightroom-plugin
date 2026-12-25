@@ -1,14 +1,14 @@
 #!/bin/sh
-# Legt das Perl für Windows nach WNEPresetSync.lrplugin/perl-windows. macOS bringt
+# Legt das Perl für Windows nach WNELightroomPlugin.lrplugin/perl-windows. macOS bringt
 # Perl mit, Windows nicht. Quelle: das Windows-Paket von exiftool.org (Strawberry
-# Perl). ExifTool selbst kommt für beide Systeme aus WNEPresetSync.lrplugin/exiftool.
+# Perl). ExifTool selbst kommt für beide Systeme aus WNELightroomPlugin.lrplugin/exiftool.
 # Aufruf aus dem Repo-Ordner: sh tools/update-perl-windows.sh [schon geladene Zip]
 # Für eine neue Fassung VERSION und SUM anpassen (https://exiftool.org/checksums.txt).
 set -e
 cd "$(dirname "$0")/.."
 VERSION=13.71
 SUM=5f3fbd6803f8e5850aa7c998e3d482b7c3cd6bd2729d642cfa3d7fd85953bd09
-P=WNEPresetSync.lrplugin/perl-windows
+P=WNELightroomPlugin.lrplugin/perl-windows
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 ZIP="$1"

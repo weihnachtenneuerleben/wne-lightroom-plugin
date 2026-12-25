@@ -190,7 +190,7 @@ function IsoWindow.open(onClose)
 		local text, origin = Source.isoRules(Source.recent())
 		if not text then
 			progress:done()
-			LrDialogs.message(TITLE, 'Im Preset-Paket gibt es noch keine ISO-Regeln. Bitte im Fenster WNE Preset Sync die Presets aktualisieren und das Plugin auf den neuesten Stand bringen.', 'warning')
+			LrDialogs.message(TITLE, 'Im Preset-Paket gibt es noch keine ISO-Regeln. Bitte über Presets synchronisieren... die Presets aktualisieren und das Plugin auf den neuesten Stand bringen.', 'warning')
 			return
 		end
 		local cfg, err = IsoRules.parse(text)

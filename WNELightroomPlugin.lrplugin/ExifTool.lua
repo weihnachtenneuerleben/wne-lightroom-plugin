@@ -41,7 +41,7 @@ end
 -- gibt ok und die Ausgabe zurück. Im Async-Task aufrufen.
 local function run(lines)
 	local temp = LrPathUtils.getStandardFilePath('temp')
-	local base = LrPathUtils.child(temp, 'WNEPresetSync-exiftool-' .. tostring(math.random(1, 1e9)))
+	local base = LrPathUtils.child(temp, 'WNELightroomPlugin-exiftool-' .. tostring(math.random(1, 1e9)))
 	local argFile, outFile = base .. '.args', base .. '.out'
 	local fh = io.open(argFile, 'wb')
 	if not fh then return false, 'Argumentdatei nicht anlegbar' end

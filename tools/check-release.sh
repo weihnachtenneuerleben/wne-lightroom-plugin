@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/.."
 TAG="$1"
 [ -n "$TAG" ] || { echo "Aufruf: sh tools/check-release.sh v<Version>"; exit 1; }
-INFO=WNEPresetSync.lrplugin/Info.lua
+INFO=WNELightroomPlugin.lrplugin/Info.lua
 V=$(sed -n 's/.*major = \([0-9]*\), minor = \([0-9]*\), revision = \([0-9]*\).*/\1.\2.\3/p' "$INFO")
 if [ "$TAG" != "v$V" ]; then
 	echo "FEHLER: Tag $TAG passt nicht zur Version $V in $INFO (erwartet v$V)"
@@ -18,7 +18,7 @@ echo "ok: Tag $TAG passt zu Info.lua"
 
 REPO=weihnachtenneuerleben/wne-lightroom-presets
 LATEST=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
-P=WNEPresetSync.lrplugin/presets
+P=WNELightroomPlugin.lrplugin/presets
 HAVE=$(tr -d ' \r\n' < "$P/VERSION")
 if [ "$HAVE" != "$LATEST" ]; then
 	echo "FEHLER: $P/VERSION ist $HAVE, neuestes Preset-Release ist $LATEST"

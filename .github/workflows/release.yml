@@ -23,7 +23,7 @@ jobs:
       - run: lua5.1 test/ui_test.lua
       - run: lua5.1 test/ui_test.lua windows
       - run: sh test/exiftool_test.sh lua5.1
-      - run: for f in WNEPresetSync.lrplugin/*.lua; do luac5.1 -p "$f"; done
+      - run: for f in WNELightroomPlugin.lrplugin/*.lua; do luac5.1 -p "$f"; done
       - name: Tag, Version und mitgelieferte Presets prüfen
         run: sh tools/check-release.sh "$GITHUB_REF_NAME"
         env:
@@ -35,8 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#v}"
-          ZIP="dist/WNEPresetSync-$V.zip"
+          ZIP="dist/WNELightroomPlugin-$V.zip"
           test -f "$ZIP"
           git fetch -f origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ]; then NOTES=--notes-from-tag; else NOTES=--generate-notes; fi
-          gh release create "$GITHUB_REF_NAME" "$ZIP" --title "WNE Preset Sync $V" $NOTES
+          gh release create "$GITHUB_REF_NAME" "$ZIP" --title "WNE Lightroom Plugin $V" $NOTES

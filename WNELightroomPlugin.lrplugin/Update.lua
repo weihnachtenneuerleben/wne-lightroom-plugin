@@ -92,7 +92,7 @@ function Update.install(tag)
 		'Update installieren', 'Abbrechen')
 	if answer ~= 'ok' then return false end
 
-	local tmp = LrPathUtils.child(LrPathUtils.getStandardFilePath('temp'), 'WNEPresetSync-update')
+	local tmp = LrPathUtils.child(LrPathUtils.getStandardFilePath('temp'), 'WNELightroomPlugin-update')
 	LrFileUtils.delete(tmp)
 	LrFileUtils.createAllDirectories(tmp)
 	local zip = LrPathUtils.child(tmp, 'update.zip')
@@ -110,8 +110,8 @@ function Update.install(tag)
 	if LrTasks.execute('/usr/bin/ditto -x -k ' .. shellQuote(zip) .. ' ' .. shellQuote(unpacked)) ~= 0 then
 		return fail('Der Download ließ sich nicht entpacken.')
 	end
-	-- die Zip enthält den Ordner WNEPresetSync.lrplugin in genau der angekündigten Version
-	local newFolder = LrPathUtils.child(unpacked, 'WNEPresetSync.lrplugin')
+	-- die Zip enthält den Ordner WNELightroomPlugin.lrplugin in genau der angekündigten Version
+	local newFolder = LrPathUtils.child(unpacked, 'WNELightroomPlugin.lrplugin')
 	local newVersion = PresetLogic.versionOfInfo(LrFileUtils.readFile(LrPathUtils.child(newFolder, 'Info.lua')) or '')
 	if newVersion ~= version then
 		return fail('Der Download enthält nicht die erwartete Version.')

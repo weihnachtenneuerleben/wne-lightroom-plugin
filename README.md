@@ -1,12 +1,14 @@
-# WNE Preset Sync
+# WNE Lightroom Plugin
 
-Lightroom-Classic-Plugin für das Fototeam von [Weihnachten neu erleben](https://weihnachten-neu-erleben.de/). Es holt die gemeinsamen Presets aus [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets), legt sie an die richtigen Stellen und setzt in den Export-Presets deinen Namen für den Dateinamen ein.
+Lightroom-Classic-Plugin für das Fototeam von [Weihnachten neu erleben](https://weihnachten-neu-erleben.de/). Es holt die gemeinsamen Presets aus [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets), legt sie an die richtigen Stellen und setzt in den Export-Presets deinen Namen für den Dateinamen ein. Dazu kommen Rauschreduzierung nach ISO und ein Datumsstichwort beim Export.
+
+Bis Version 0.13 hieß es „Preset Sync“. Wer es so installiert hat, entfernt es einmal im Zusatzmodul-Manager und fügt den neuen Ordner hinzu; Name und Einstellungen bleiben.
 
 ## Installation (einmalig)
 
-1. Unter [Releases](https://github.com/weihnachtenneuerleben/wne-lightroom-preset-sync/releases) die neueste `WNEPresetSync-….zip` laden und entpacken.
-2. Den Ordner `WNEPresetSync.lrplugin` an einen festen Ort legen, z. B. `Dokumente/Lightroom Plugins`.
-3. Lightroom Classic: **Datei > Zusatzmodul-Manager > Hinzufügen**, Ordner `WNEPresetSync.lrplugin` wählen.
+1. Unter [Releases](https://github.com/weihnachtenneuerleben/wne-lightroom-plugin/releases) die neueste `WNELightroomPlugin-….zip` laden und entpacken.
+2. Den Ordner `WNELightroomPlugin.lrplugin` an einen festen Ort legen, z. B. `Dokumente/Lightroom Plugins`.
+3. Lightroom Classic: **Datei > Zusatzmodul-Manager > Hinzufügen**, Ordner `WNELightroomPlugin.lrplugin` wählen.
 
 ## Benutzung
 
@@ -19,20 +21,20 @@ Lightroom-Classic-Plugin für das Fototeam von [Weihnachten neu erleben](https:/
 
 ## Prüfung beim Start
 
-Kurz nach dem Start von Lightroom prüft das Plugin im Hintergrund, ob es neue Presets oder eine neue Plugin-Version gibt, höchstens alle 6 Stunden bei GitHub. Es meldet sich nur, wenn etwas zu tun ist, und zu demselben Stand nur einmal. **Jetzt aktualisieren** installiert neue Presets direkt. Ohne Internet bleibt es still. Abschalten: Zusatzmodul-Manager > WNE Preset Sync > **Einstellungen**.
+Kurz nach dem Start von Lightroom prüft das Plugin im Hintergrund, ob es neue Presets oder eine neue Plugin-Version gibt, höchstens alle 6 Stunden bei GitHub. Es meldet sich nur, wenn etwas zu tun ist, und zu demselben Stand nur einmal. **Jetzt aktualisieren** installiert neue Presets direkt. Ohne Internet bleibt es still. Abschalten: Zusatzmodul-Manager > WNE Lightroom Plugin > **Einstellungen**.
 
 ## Plugin aktualisieren
 
-Gibt es eine neue Plugin-Version, steht oben im Fenster ein Hinweis. Außerdem zeigt **Datei > Zusatzmodul-Manager > WNE Preset Sync** im Bereich **Updates** den Stand, mit **Erneut prüfen**, **Was ist neu** und **Update installieren**.
+Gibt es eine neue Plugin-Version, steht oben im Fenster ein Hinweis. Außerdem zeigt **Datei > Zusatzmodul-Manager > WNE Lightroom Plugin** im Bereich **Updates** den Stand, mit **Erneut prüfen**, **Was ist neu** und **Update installieren**.
 
 - **Mac:** **Update installieren** lädt die neue Version, prüft sie und ersetzt den Plugin-Ordner. Danach Lightroom neu starten. Presets und Name bleiben erhalten.
-- **Windows:** Zip über **Was ist neu** laden, entpacken, den alten Ordner `WNEPresetSync.lrplugin` damit ersetzen und Lightroom neu starten.
+- **Windows:** Zip über **Was ist neu** laden, entpacken, den alten Ordner `WNELightroomPlugin.lrplugin` damit ersetzen und Lightroom neu starten.
 
 Das Fenster merkt sich die Abfrage 6 Stunden, der Zusatzmodul-Manager fragt jedes Mal neu.
 
 ## Woher die Presets kommen
 
-1. Neuestes Release von [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets). Es wird einmal heruntergeladen und unter `Adobe/Lightroom/WNE Preset Sync/Paket` zwischengespeichert.
+1. Neuestes Release von [wne-lightroom-presets](https://github.com/weihnachtenneuerleben/wne-lightroom-presets). Es wird einmal heruntergeladen und unter `Adobe/Lightroom/WNE Lightroom Plugin/Paket` zwischengespeichert.
 2. Ohne Internet: das zuletzt heruntergeladene oder das im Plugin mitgelieferte Paket (`presets/`), je nachdem, welches neuer ist.
 
 Unten im Fenster steht, welches Paket gerade gilt.
@@ -47,7 +49,7 @@ Unten im Fenster steht, welches Paket gerade gilt.
 - Es schreibt nur in die Unterordner `WNE`. Eigene Presets bleiben unberührt.
 - Liegt ein WNE-Preset mit gleicher Kennung an anderer Stelle (z. B. vom Vorjahr unter „Benutzervorgaben“), wird diese Datei ins Backup verschoben und das Preset nach `WNE` gelegt. So erscheint es nur einmal.
 - Eine WNE-Datei mit anderem Inhalt wird vor dem Überschreiben gesichert.
-- Das Backup liegt unter `Adobe/Lightroom/WNE Preset Sync/Backup/<Zeitpunkt>`, mit dem ursprünglichen Ordnerpfad.
+- Das Backup liegt unter `Adobe/Lightroom/WNE Lightroom Plugin/Backup/<Zeitpunkt>`, mit dem ursprünglichen Ordnerpfad.
 - Nicht unterstützt: die Lightroom-Einstellung „Vorgaben mit Katalog speichern“. Dann liegen Presets beim Katalog, und das Plugin findet sie nicht.
 
 ## Datumsstichwort
@@ -77,7 +79,7 @@ Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltex
 
 **Plugin veröffentlichen:**
 
-1. Version in `WNEPresetSync.lrplugin/Info.lua` erhöhen (und in `test/logic_test.lua`).
+1. Version in `WNELightroomPlugin.lrplugin/Info.lua` erhöhen (und in `test/logic_test.lua`).
 2. `sh tools/update-presets.sh` holt das neueste Preset-Release nach `presets/` (Rückfall ohne Internet). GitHub macht das beim Release auch selbst, falls es vergessen wurde.
 3. Committen, pushen und einen Tag `v<Version>` setzen. Die Nachricht wird zum Release-Text:
 
@@ -102,4 +104,4 @@ sh test/exiftool_test.sh
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). Die mitgelieferte ExifTool steht unter der Lizenz von Perl (siehe `WNEPresetSync.lrplugin/exiftool/README`), ebenso das Perl für Windows (Lizenzen in `WNEPresetSync.lrplugin/perl-windows`).
+MIT, siehe [LICENSE](LICENSE). Die mitgelieferte ExifTool steht unter der Lizenz von Perl (siehe `WNELightroomPlugin.lrplugin/exiftool/README`), ebenso das Perl für Windows (Lizenzen in `WNELightroomPlugin.lrplugin/perl-windows`).
