@@ -15,6 +15,8 @@ final class PanelModel: ObservableObject {
 
     var canApply: Bool { state.change > 0 && !state.busy && !stale && !waiting }
 
+    var canLook: Bool { state.fresh > 0 && !state.busy && !stale && !waiting }
+
     /// Text der eingeklappten Leiste, solange es nichts anzupassen gibt
     var short: String {
         if stale { return "Keine Antwort" }
@@ -92,6 +94,12 @@ struct PanelView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    private var lookHelp: String {
+        model.state.fresh > 0
+            ? "Wendet das Preset farbe und die Rauschreduzierung auf \(model.state.fresh == 1 ? "1 unbearbeitetes Foto" : "\(model.state.fresh) unbearbeitete Fotos") an. Schon bearbeitete bleiben, wie sie sind. Rückgängig in einem Schritt"
+            : "Nur für Raw-Fotos, die noch nicht bearbeitet sind"
+    }
+
     private var small: some View {
         let s = model.state
         let main = symbol(model.stale ? "wait" : s.icon)
@@ -106,6 +114,14 @@ struct PanelView: View {
             } else {
                 Text(model.short).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.9))
                     .help(s.head)
+            }
+            if model.canLook {
+                Button { model.send(.look) } label: {
+                    Image(systemName: "wand.and.stars").foregroundColor(.white.opacity(0.9)).font(.system(size: 13))
+                        .frame(width: 24, height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(lookHelp).accessibilityLabel("farbe und Rauschreduzierung anwenden")
             }
             if !model.stale && (s.presetIcon == "warn" || s.presetIcon == "error") {
                 Button { model.send(.presets) } label: {
@@ -154,6 +170,16 @@ struct PanelView: View {
                     .help("Zeigt vorher je Foto, was sich ändert")
             }
             .disabled(!model.canApply)
+            Button { model.send(.look) } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "wand.and.stars")
+                    Text(s.fresh > 0 ? "farbe + Rauschreduzierung (\(s.fresh))" : "farbe + Rauschreduzierung").lineLimit(1)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PillStyle())
+            .disabled(!model.canLook)
+            .help(lookHelp)
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             HStack(spacing: 8) {
                 Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))

@@ -21,6 +21,7 @@ local LrTasks = import 'LrTasks'
 local Files = require 'Files'
 local IsoPhotos = require 'IsoPhotos'
 local IsoRules = require 'IsoRules'
+local Look = require 'Look'
 local PresetLogic = require 'PresetLogic'
 local Report = require 'Report'
 local Source = require 'Source'
@@ -49,9 +50,9 @@ end
 --- Stand als Text für die Leiste
 function Panel.encode(s)
 	local lines = {}
-	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'presetIcon', 'presetText', 'busy', 'hidden' } do
+	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'busy', 'hidden' } do
 		local v = s[k]
-		if v == true then v = 1 elseif not v then v = k == 'change' and 0 or '' end
+		if v == true then v = 1 elseif not v then v = (k == 'change' or k == 'fresh') and 0 or '' end
 		lines[#lines + 1] = k .. '=' .. tostring(v):gsub('[\r\n]+', ' ')
 	end
 	lines[#lines + 1] = 'END'
@@ -76,6 +77,7 @@ local function loop()
 	local owner = tostring(LrDate.currentTime()) .. '-' .. tostring({}):gsub('%W', '')
 	Files.writeAll(path('besitzer.txt'), owner)
 
+	local look -- Einstellungen von „farbe“; nil, wenn das Preset nicht lesbar ist
 	local cfg, round, written, writtenAt = nil, 0, nil, 0
 	local function publish()
 		local text = Panel.encode(state)
@@ -83,8 +85,9 @@ local function loop()
 			if Files.writeAll(path('stand.txt'), text) then written, writtenAt = text, round end
 		end
 	end
-	local function show(icon, head, sub, change)
-		state.icon, state.head, state.sub, state.change = icon, head, sub, change or 0
+	local function show(icon, head, sub, change, fresh)
+		state.icon, state.head, state.sub = icon, head, sub
+		state.change, state.fresh = change or 0, fresh or 0
 		publish()
 	end
 
@@ -94,6 +97,7 @@ local function loop()
 		local err
 		cfg, err = IsoRules.parse(Source.isoRules(pkg))
 		if not cfg then show('error', 'ISO-Regeln fehlen oder sind fehlerhaft', tostring(err)) end
+		look = pkg and Look.parse(Files.readAll(Files.childPath(pkg.base, Look.FILE)))
 		if pkg then
 			local prefs = LrPrefs.prefsForPlugin()
 			local out = Sync.run(false, PresetLogic.fileName(prefs.firstName, prefs.lastName), pkg)
@@ -115,17 +119,20 @@ local function loop()
 	end
 
 	local list = {} -- zuletzt gesehener Stand der Auswahl, in deren Reihenfolge
-	local samples = {} -- Stellen in list, an denen sich zuletzt die Rauschreduzierung geändert hat
+	local samples = {} -- Stellen in list, an denen zuletzt ein Knopf gewirkt hat
 	local nextPart = 1
 
-	local function noiseChanged(a, b) return a.lum ~= b.lum or a.color ~= b.color end
+	-- hat einer der Knöpfe gewirkt, oder wurde er rückgängig gemacht?
+	local function stepped(a, b)
+		return a.info.lum ~= b.info.lum or a.info.color ~= b.info.color or a.fresh ~= b.fresh
+	end
 	local function changed(a, b)
-		return noiseChanged(a, b) or a.exposure ~= b.exposure or a.shadows ~= b.shadows
+		return stepped(a, b) or a.info.exposure ~= b.info.exposure or a.info.shadows ~= b.info.shadows
 	end
 	local function showCount()
 		local c = IsoPhotos.count(list)
 		local icon, head, sub = Report.selection(c)
-		show(icon, head, sub, c.change)
+		show(icon, head, sub, c.change, c.fresh)
 	end
 
 	-- Prüfen; false, wenn abgebrochen, weil geklickt oder anders ausgewählt wurde
@@ -136,15 +143,15 @@ local function loop()
 		local new = IsoPhotos.inspect(catalog, photos, cfg.rules, function()
 			calls = calls + 1
 			return calls % 25 == 0 and (catalog:getTargetPhoto() ~= first or Files.readAll(path('befehl.txt')) ~= nil)
-		end)
+		end, nil, look)
 		if not new then return false end
-		-- Wo sich die Rauschreduzierung geändert hat (Anpassen, Vorschau), würde
+		-- Wo zuletzt etwas angepasst wurde (Knöpfe, Vorschau), würde
 		-- auch Rückgängig etwas ändern: zwei dieser Fotos im Blick behalten
 		local known, hits = {}, {}
-		for _, e in ipairs(list) do known[e.photo.localIdentifier] = e.info end
+		for _, e in ipairs(list) do known[e.photo.localIdentifier] = e end
 		for i, e in ipairs(new) do
 			local old = known[e.photo.localIdentifier]
-			if old and noiseChanged(old, e.info) then hits[#hits + 1] = i end
+			if old and stepped(old, e) then hits[#hits + 1] = i end
 		end
 		if #hits > 0 then
 			samples = { hits[1], hits[#hits] }
@@ -158,14 +165,14 @@ local function loop()
 
 	-- Einige Fotos der unveränderten Auswahl erneut ansehen und die Anzeige
 	-- nachführen. Gibt zurück, ob sich etwas geändert hat.
-	local function look(places)
+	local function recheck(places)
 		local photos = {}
 		for i, at in ipairs(places) do photos[i] = list[at].photo end
 		if not cfg or #photos == 0 then return false end
 		local any = false
-		for i, e in ipairs(IsoPhotos.inspect(catalog, photos, cfg.rules)) do
+		for i, e in ipairs(IsoPhotos.inspect(catalog, photos, cfg.rules, nil, nil, look)) do
 			local at = places[i]
-			if changed(list[at].info, e.info) then any = true end
+			if changed(list[at], e) then any = true end
 			list[at] = e
 		end
 		if any then showCount() end
@@ -183,10 +190,10 @@ local function loop()
 		for _, at in ipairs(samples) do
 			if list[at] and list[at].photo.localIdentifier ~= id then places[#places + 1] = at end
 		end
-		if look(places) then return true end
+		if recheck(places) then return true end
 		for at, e in ipairs(list) do
 			if e.photo.localIdentifier == id then
-				look { at }
+				recheck { at }
 				break
 			end
 		end
@@ -197,7 +204,7 @@ local function loop()
 		for at = nextPart, math.min(#list, nextPart + PART - 1) do places[#places + 1] = at end
 		nextPart = nextPart + PART
 		if nextPart > #list then nextPart = 1 end
-		return look(places)
+		return recheck(places)
 	end
 
 	local dirty = true
@@ -222,6 +229,16 @@ local function loop()
 			local n = IsoPhotos.apply(catalog, fresh, cfg)
 			LrDialogs.showBezel(n == 0 and 'Nichts angepasst, Lightroom ist beschäftigt'
 				or n == 1 and '1 Foto angepasst' or n .. ' Fotos angepasst')
+		end
+	end
+	-- farbe und Rauschreduzierung auf alle noch unbearbeiteten Fotos der Auswahl
+	function commands.look()
+		if not cfg or not look then return end
+		local fresh = IsoPhotos.inspect(catalog, selected(), cfg.rules, nil, nil, look)
+		if fresh and IsoPhotos.count(fresh).fresh > 0 then
+			local n = IsoPhotos.applyLook(catalog, fresh, cfg, look)
+			LrDialogs.showBezel(n == 0 and 'Nichts angepasst, Lightroom ist beschäftigt'
+				or n == 1 and '1 Foto bearbeitet' or n .. ' Fotos bearbeitet')
 		end
 	end
 	function commands.preview()

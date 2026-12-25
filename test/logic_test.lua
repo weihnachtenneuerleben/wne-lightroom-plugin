@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNELightroomPlugin.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.14.0', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.15.0', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -133,4 +133,40 @@ eq(table.concat(ka, '|'):find('-XMP-dc:Subject-=20261210|-XMP-dc:Subject+=202612
 eq(L.keywordArgs('2026; rm', '/x.jpg'), nil, 'nur Ziffern als Stichwort')
 eq(L.keywordArgs('20261210', '/x\n-delete_original'), nil, 'kein Zeilenumbruch im Pfad')
 eq(social:find('com.github.weihnachtenneuerleben.wnepresetsync.datumsstichwort', 1, true) ~= nil, true, 'Social Media nutzt das Datumsstichwort des Plugins')
+
+-- Ein Klick: farbe + Rauschreduzierung
+local Look = require 'Look'
+local xmp = read('WNELightroomPlugin.lrplugin/presets/' .. Look.FILE)
+local look = assert(Look.parse(xmp))
+eq(look.Exposure2012, 0.84, 'farbe: Belichtung')
+eq(look.Highlights2012, -27, 'farbe: Lichter')
+eq(look.WhiteBalance, 'Auto', 'farbe: Weißabgleich')
+eq(look.ProcessVersion, '15.4', 'farbe: Prozessversion bleibt Text')
+eq(table.concat(look.ToneCurvePV2012, ','), '0,0,32,22,64,56,128,128,192,196,255,255', 'farbe: Kurve')
+eq(look.UUID, nil, 'farbe: keine Angaben über das Preset')
+eq(look.HasSettings, nil, 'farbe: keine Verwaltungsangaben')
+eq((Look.parse(nil)), nil, 'Preset fehlt')
+eq((Look.parse((xmp:gsub('<crs:Group>', '<crs:Look><rdf:Description crs:Name="x"/></crs:Look><crs:Group>')))), nil, 'Profil abgelehnt')
+eq((Look.parse((xmp:gsub('crs:Dehaze="%+11"', 'crs:Dehaze="viel"')))), nil, 'unbekannter Wert abgelehnt')
+eq(Look.untouched({}), true, 'leer = unbearbeitet')
+eq(Look.untouched({ Exposure2012 = 0, WhiteBalance = 'As Shot', ToneCurvePV2012 = { 0, 0, 255, 255 }, LuminanceSmoothing = 20 }), true, 'nur Rauschreduzierung = unbearbeitet')
+eq(Look.untouched({ Shadows2012 = 5 }), false, 'Tiefen bearbeitet')
+eq(Look.untouched({ WhiteBalance = 'Custom' }), false, 'Weißabgleich bearbeitet')
+eq(Look.untouched({ ToneCurvePV2012 = { 0, 0, 128, 140, 255, 255 } }), false, 'Kurve bearbeitet')
+eq(Look.untouched(look), false, 'farbe schon angewendet')
+local IsoRules = require 'IsoRules'
+local rules = IsoRules.parse('Standard | Luminanz | 1600-16000 | 0-30 | +10 | +10% | 50 | ja').rules
+local raw = { fileFormat = 'RAW', path = '/x.NEF', iso = 1600, make = 'Nikon', model = 'Z', lum = 0, color = 25, exposure = 0, shadows = 0 }
+local settings, noise = Look.plan(look, rules, raw, {})
+-- (0 + 10 * 0,84) * (1 + 10 % * 3,7) = 11,5
+eq(settings.LuminanceSmoothing, 12, 'Rauschreduzierung rechnet mit der Belichtung von farbe')
+eq(noise, true, 'Stichwort')
+eq(settings.Exposure2012, 0.84, 'beides zusammen')
+eq(look.LuminanceSmoothing, nil, 'Preset selbst bleibt unverändert')
+raw.iso = nil
+settings, noise = Look.plan(look, rules, raw, {})
+eq(settings.Exposure2012, 0.84, 'ohne ISO nur farbe')
+eq(noise, false, 'ohne ISO kein Stichwort')
+eq(Look.plan(look, rules, { fileFormat = 'JPG', path = '/x.jpg' }, {}), nil, 'JPEG ausgelassen')
+eq(Look.plan(look, rules, raw, { Contrast2012 = 3 }), nil, 'bearbeitet ausgelassen')
 print('OK, ' .. n .. ' Tests')

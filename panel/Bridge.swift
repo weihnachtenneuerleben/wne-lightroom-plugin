@@ -10,6 +10,8 @@ struct PanelState: Equatable {
     var head = "Verbinde mit Lightroom …"
     var sub = ""
     var change = 0
+    /// unbearbeitete Fotos, die „farbe“ bekommen können
+    var fresh = 0
     var presetIcon = "wait"
     var presetText = "Prüfe Presets …"
     var busy = false
@@ -28,6 +30,7 @@ struct PanelState: Equatable {
             case "head": head = value
             case "sub": sub = value
             case "change": change = Int(value) ?? 0
+            case "fresh": fresh = Int(value) ?? 0
             case "presetIcon": presetIcon = value
             case "presetText": presetText = value
             case "busy": busy = value == "1"
@@ -39,7 +42,7 @@ struct PanelState: Equatable {
     init() {}
 }
 
-enum Command: String { case apply, preview, presets, close }
+enum Command: String { case apply, look, preview, presets, close }
 
 final class Bridge {
     let folder: URL
