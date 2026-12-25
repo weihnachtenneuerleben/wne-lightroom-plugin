@@ -205,6 +205,29 @@ settle()
 let gear = at(290 - 14 - 14, view.fittingSize.height - 14 - 14)
 event(.leftMouseDown, gear); event(.leftMouseUp, gear)
 check(model.presets, "Zahnrad öffnet Name und Presets")
+model.closePresets()
+settle()
+let chip = at(14 + 60, 20)
+event(.leftMouseDown, chip); event(.leftMouseUp, chip)
+check(model.presets, "Klick auf den Namen öffnet ihn zum Ändern")
+model.closePresets()
+var next = model.state
+next.page = "1"; next.lastName = "Beispiel"
+model.show(next)
+check(model.presets && model.last == "Beispiel", "Menü „Einstellungen“ öffnet die Ansicht")
+model.closePresets()
+next.sub = "anders"
+model.show(next)
+check(!model.presets, "und nur einmal je Aufruf")
+let arrow = at(290 - 14 - 20 - 4 - 20 - 4 - 11, 20)
+sent = []
+event(.leftMouseDown, arrow); event(.leftMouseUp, arrow)
+check(sent.isEmpty, "ohne Update kein Pfeil")
+next.pluginNote = "Plugin 9.9.9 verfügbar"; next.pluginAction = "Installieren"
+model.show(next)
+settle()
+event(.leftMouseDown, arrow); event(.leftMouseUp, arrow)
+check(sent == [.update], "Pfeil installiert das Update: \(sent)")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -241,10 +264,12 @@ if CommandLine.arguments.count > 1 {
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
     let pkg = "source=Paket 2026.12.6 von GitHub\nversion=0.18.0\n"
-    draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\n" + pkg + "END", presets: true)
+    draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nstartCheck=1\n" + pkg + "END", presets: true)
     draw("21-presets-neu", "presetIcon=warn\npresetHead=Bitte deinen Namen eintragen\npresetSub=Er kommt in jeden exportierten Dateinamen.\npending=5\nnameMissing=1\n" + pkg + "END", presets: true)
     draw("22-presets-alles", "presetIcon=warn\npresetHead=2 Presets fehlen oder sind veraltet\npresetSub=Mit „Installieren“ bringst du alles auf den Stand des Pakets.\npending=2\npresetNote=WNE raw: Fehler – Sicherung fehlgeschlagen: kein Platz\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\npluginNote=Plugin 0.19.0 verfügbar\npluginAction=Installieren\n" + pkg + "END", presets: true)
-    draw("19-bereit", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
+    draw("23-neustart", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=warn\npresetText=Bitte Lightroom neu starten\nnameMissing=1\nEND")
+    draw("24-update", "firstName=Maximiliane\nlastName=Mustermann-Beispiel\npluginNote=Plugin 0.20.0 verfügbar\npluginAction=Installieren\nicon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\nEND")
+    draw("19-bereit", "firstName=Erika\nlastName=Mustermann\nicon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("18-export", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\nexport=Exportiert 3 von 8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("14-klein-ohne", "icon=ok\ntotal=1\nnoStory=1\npresetIcon=ok\nstory=0|x\nEND", compact: true)
     draw("15-klein-teils", "icon=ok\ntotal=24\nnoStory=5\nfresh=3\npresetIcon=ok\nstory=19|x\nEND", compact: true)

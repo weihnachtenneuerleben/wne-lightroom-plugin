@@ -21,16 +21,18 @@ return {
 	LrInitPlugin = 'Init.lua',
 	LrForceInitPlugin = true,
 
-	-- Hauptfenster und Rauschreduzierung nach ISO
+	-- Leiste und Einstellungen zuerst; die Fenster darunter braucht vor allem Windows
 	LrLibraryMenuItems = {
+		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
+		{ title = 'Einstellungen...', file = 'SettingsMenu.lua' },
 		{ title = 'Presets synchronisieren...', file = 'MainDialog.lua' },
 		{ title = 'Rauschreduzierung nach ISO...', file = 'IsoDialog.lua' },
-		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
 	},
 	LrExportMenuItems = {
+		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
+		{ title = 'Einstellungen...', file = 'SettingsMenu.lua' },
 		{ title = 'Presets synchronisieren...', file = 'MainDialog.lua' },
 		{ title = 'Rauschreduzierung nach ISO...', file = 'IsoDialog.lua' },
-		{ title = 'Leiste einblenden', file = 'PanelMenu.lua' },
 	},
 
 	-- Nachbearbeitungsaktion im Export-Dialog: Datumsstichwort
@@ -38,5 +40,5 @@ return {
 		{ title = 'WNE Datumsstichwort', file = 'DateKeywordFilter.lua', id = 'datumsstichwort' },
 	},
 
-	VERSION = { major = 0, minor = 18, revision = 2, build = 0 },
+	VERSION = { major = 0, minor = 19, revision = 0, build = 0 },
 }

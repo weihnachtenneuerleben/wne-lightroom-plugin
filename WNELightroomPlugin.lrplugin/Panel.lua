@@ -45,6 +45,8 @@ local PART = 30 -- Fotos je Teil
 
 local running = false
 local state -- was die Leiste zeigt; bleibt über das Einblenden hinaus gemerkt
+local restart -- warum Lightroom neu starten soll; gilt bis dahin, auch wenn die Leiste zu war
+local pages = 0 -- zählt, wie oft die Einstellungen aufgerufen wurden
 
 local function shellQuote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 
@@ -58,7 +60,7 @@ local NUMBER = { change = true, fresh = true, total = true, noStory = true, pend
 function Panel.encode(s)
 	local lines = {}
 	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'export',
-		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction',
+		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction', 'startCheck', 'panelAtStart', 'page',
 		'busy', 'hidden' } do
 		local v = s[k]
 		if v == true then v = 1 elseif not v then v = NUMBER[k] and 0 or '' end
@@ -115,6 +117,19 @@ local function loop()
 	local pkg, plugin
 	local prefs = LrPrefs.prefsForPlugin()
 	local function fileName() return PresetLogic.fileName(prefs.firstName, prefs.lastName) end
+	-- Name und Schalter, auch ohne Paket
+	local function showSettings()
+		state.nameMissing = not PresetLogic.nameComplete(prefs.firstName, prefs.lastName)
+		state.firstName, state.lastName, state.fileName = prefs.firstName, prefs.lastName, fileName()
+		state.startCheck, state.panelAtStart = prefs.startCheck ~= false, prefs.panelAtStart == true
+	end
+	-- der Hinweis bleibt stehen, bis Lightroom neu gestartet ist
+	local function showRestart(installed)
+		if not restart or state.presetIcon ~= 'ok' then return end
+		state.presetIcon, state.presetText = 'warn', 'Bitte Lightroom neu starten'
+		-- gleich nach dem Installieren sagt das schon die Meldung dazu
+		if not installed then state.presetHead, state.presetSub = 'Bitte Lightroom neu starten', restart end
+	end
 	local function showPresets(out, applied)
 		local missing = not PresetLogic.nameComplete(prefs.firstName, prefs.lastName)
 		state.presetIcon, state.presetText = Report.presets(out, missing)
@@ -122,9 +137,10 @@ local function loop()
 		local problems = Report.problems(out)
 		if not ExifTool.available() then problems[#problems + 1] = 'Datumsstichwort nicht verfügbar, bitte das Plugin neu installieren' end
 		state.presetHead, state.presetSub, state.presetNote = head, sub, table.concat(problems, ' · ')
-		state.pending, state.nameMissing = Report.pending(out), missing
-		state.firstName, state.lastName, state.fileName = prefs.firstName, prefs.lastName, fileName()
-		state.source = Report.source(pkg)
+		state.pending, state.source = Report.pending(out), Report.source(pkg)
+		if applied and out.changedDevelop then restart = 'Dann erscheinen die neuen Entwicklungs-Presets.' end
+		showSettings()
+		showRestart(applied)
 		publish()
 	end
 	local function showPlugin(res)
@@ -147,6 +163,7 @@ local function loop()
 		else
 			state.presetIcon, state.presetText = 'error', 'Kein Preset-Paket'
 			state.presetHead, state.presetSub, state.pending = 'Kein Preset-Paket', 'Bitte Internetverbindung prüfen.', 0
+			showSettings()
 			publish()
 		end
 		showPlugin(Update.check(now == true))
@@ -403,11 +420,23 @@ local function loop()
 		local ok, done = LrTasks.pcall(Update.install, plugin.tag)
 		state.hidden = false
 		if not ok then error(done, 0) end
-		if done then state.pluginNote, state.pluginAction = 'Bitte Lightroom neu starten', '' end
+		if done then
+			state.pluginNote, state.pluginAction = '', ''
+			restart = 'Dann läuft die neue Plugin-Version.'
+			showRestart()
+		end
+		return 'tags'
+	end
+	-- Schalter der Einstellungen, z. B. "startCheck=0"
+	function commands.set(what)
+		local key, value = tostring(what or ''):match('^(%a+)=([01])$')
+		if key == 'startCheck' or key == 'panelAtStart' then prefs[key] = value == '1' end
+		showSettings()
 		return 'tags'
 	end
 
 	state.busy = false
+	showSettings()
 	show('wait', 'Lade Regeln …', '')
 	local status = LrTasks.execute('/usr/bin/open -g ' .. shellQuote(Panel.APP) .. ' --args ' .. shellQuote(folder))
 	if status ~= 0 then
@@ -447,6 +476,8 @@ local function loop()
 				load()
 			end
 			if (round - 1) % SWEEP == 0 then loadStories() end
+			-- im Zusatzmodul-Manager geändert: Name steckt in den Export-Presets
+			if round % SWEEP == 0 and fileName() ~= state.fileName then reload = true end
 			local t = LrDate.currentTime()
 			local photos = selected()
 			local sig = signature(photos)
@@ -482,8 +513,13 @@ local function loop()
 	end
 end
 
-function Panel.open()
-	if not MAC_ENV or not LrFileUtils.exists(Panel.APP) then
+function Panel.available()
+	return MAC_ENV and LrFileUtils.exists(Panel.APP) and true or false
+end
+
+--- settings: gleich die Einstellungen zeigen
+function Panel.open(settings)
+	if not Panel.available() then
 		LrDialogs.message('Leiste', MAC_ENV and 'In dieser Version des Plugins ist die Leiste nicht enthalten.'
 			or 'Die Leiste gibt es nur auf dem Mac.', 'info')
 		return
@@ -491,13 +527,16 @@ function Panel.open()
 	if running then
 		-- holt sie zurück, falls sie außerhalb des Bildschirms liegt oder beendet wurde
 		state.hidden = false
+		if settings then pages = pages + 1 end
+		state.page = settings and pages or ''
 		LrTasks.startAsyncTask(function()
 			LrTasks.execute('/usr/bin/open -g ' .. shellQuote(Panel.APP) .. ' --args ' .. shellQuote(Panel.folder()))
 		end)
 		return
 	end
 	running = true
-	state = { presetIcon = 'wait', presetText = 'Prüfe Presets …', hidden = false, export = '' }
+	if settings then pages = pages + 1 end
+	state = { page = settings and pages or '', presetIcon = 'wait', presetText = 'Prüfe Presets …', hidden = false, export = '' }
 	LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginPanel', function(context)
 		context:addCleanupHandler(function() running = false end)
 		LrDialogs.attachErrorDialogToFunctionContext(context)

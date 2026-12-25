@@ -253,6 +253,16 @@ local ok, err = pcall(function()
 	p.WNE_lastName = 'Beispiel'
 	info.endDialog(p)
 	eq(prefs.lastName, 'Beispiel', 'neuer Name')
+	-- ohne Leiste: Einstellungen als Fenster
+	local Panel = require 'Panel'
+	local app = Panel.APP
+	Panel.APP, window = HOME .. '/fehlt.app', nil
+	onWindow = function(c) c.bind_to_object.WNE_lastName = 'Fenster' end
+	dofile(PLUGIN .. '/SettingsMenu.lua')
+	onWindow = nil
+	eq(has(window, 'Leiste beim Start'), false, 'Einstellungen: ohne Leiste kein Schalter dafür')
+	eq(prefs.lastName, 'Fenster', 'Einstellungen: im Fenster gesichert')
+	prefs.lastName, Panel.APP = 'Beispiel', app
 
 	-- Rauschreduzierung: Auswahl oder ganzer Filmstreifen
 	local photo = { raw = { isoSpeedRating = 6400, fileFormat = 'RAW', path = '/a/b.CR2' }, fmt = { cameraMake = 'Canon', cameraModel = 'Canon X' } }
@@ -300,7 +310,7 @@ local ok, err = pcall(function()
 	local function shown() return read(folder .. '/stand.txt') end
 	local function shows(part) return shown():find(part, 1, true) ~= nil end
 	-- Schritte nacheinander, dazwischen je drei Runden der Schleife
-	local function play(steps)
+	local function play(steps, file)
 		local rounds, beat = 0, 0
 		onSleep = function()
 			beat, rounds = beat + 1, rounds + 1
@@ -310,7 +320,7 @@ local ok, err = pcall(function()
 				if step then step() else click('close') end
 			end
 		end
-		dofile(PLUGIN .. '/PanelMenu.lua')
+		dofile(PLUGIN .. '/' .. (file or 'PanelMenu.lua'))
 		onSleep = nil
 	end
 
@@ -585,7 +595,7 @@ local ok, err = pcall(function()
 			eq(prefs.firstName .. '|' .. prefs.lastName, 'Jörg|Muster-Mann', 'Presets: Name gemerkt')
 			eq(read(SOCIAL):find('"JoergMuster-Mann"', 1, true) ~= nil, true, 'Presets: neuer Name eingesetzt')
 			eq(shows('pending=0\n') and shows('presetHead=Fertig installiert\n'), true, 'Presets: gemeldet')
-			eq(shows('presetText=Presets aktuell\n'), true, 'Presets: Zeile unten')
+			eq(shows('presetText=Bitte Lightroom neu starten\n'), true, 'Presets: Neustart steht auch unten')
 			eq(requests, own, 'Presets: Installieren fragt nicht erneut bei GitHub')
 			PLUGIN_TAG = 'v99.0.0'
 			click('refresh')
@@ -593,7 +603,7 @@ local ok, err = pcall(function()
 		function()
 			eq(requests > own, true, 'Presets: Neu prüfen fragt GitHub')
 			eq(shows('pluginNote=Plugin 99.0.0 verfügbar\n') and shows('pluginAction=Herunterladen\n'), true, 'Presets: neue Plugin-Version')
-			eq(shows('presetHead=Alles aktuell\n'), true, 'Presets: danach aktuell')
+			eq(shows('presetHead=Bitte Lightroom neu starten\n') and shows('pending=0\n'), true, 'Presets: Neustart bleibt stehen')
 			click('update')
 		end,
 		function()
@@ -602,8 +612,35 @@ local ok, err = pcall(function()
 			PLUGIN_TAG = 'v0.0.1'
 			click('refresh')
 		end,
-		function() eq(shows('pluginNote=\n'), true, 'Presets: Hinweis wieder weg') end,
+		function()
+			eq(shows('pluginNote=\n'), true, 'Presets: Hinweis wieder weg')
+			eq(shows('startCheck=\n') and shows('panelAtStart=\n') and shows('page=\n'), true, 'Einstellungen: Schalter angezeigt')
+			clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\nset\nstartCheck=1\nEND\n')
+		end,
+		function()
+			eq(prefs.startCheck, true, 'Einstellungen: Schalter gemerkt')
+			clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\nset\nlastName=1\nEND\n')
+		end,
+		function()
+			eq(prefs.lastName, 'Muster-Mann', 'Einstellungen: nur bekannte Schalter')
+			dofile(PLUGIN .. '/SettingsMenu.lua')
+		end,
+		function()
+			eq(shows('page=1\n'), true, 'Einstellungen: Menü wechselt in der Leiste')
+			prefs.lastName = 'Beispiel' -- im Zusatzmodul-Manager geändert
+		end,
+		rest, rest, rest, rest, rest,
+		function() eq(shows('fileName=JoergBeispiel\n') and not shows('pending=0\n'), true, 'Einstellungen: Name von außen bemerkt') end,
 	}
+	eq(window, nil, 'Einstellungen: kein Fenster')
+	-- Leiste beim Start von Lightroom, nur auf Wunsch
+	before, prefs.startCheck, prefs.panelAtStart = opened, false, false
+	start()
+	eq(opened, before, 'Start: ohne Wunsch keine Leiste')
+	prefs.panelAtStart = true
+	play({ rest }, 'Init.lua')
+	eq(opened, before + 1, 'Start: Leiste eingeblendet')
+	prefs.panelAtStart = false
 	ExifTool.addDate, midExport = addDate, nil
 	targets, target = { photo }, photo
 	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
