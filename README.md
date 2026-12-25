@@ -2,6 +2,8 @@
 
 Plugin für Lightroom Classic, für das Fototeam von [Weihnachten neu erleben](https://weihnachten-neu-erleben.de/). Es hält die gemeinsamen Presets aktuell, setzt deinen Namen in die exportierten Dateinamen, passt die Rauschreduzierung an die ISO an und schreibt beim Export das Aufnahmedatum als Stichwort in die Fotos.
 
+![Presets aktuell, weniger Rauschen, Export fertig benannt](bilder/ueberblick.svg)
+
 ## Installieren
 
 1. Die Zip-Datei der [neuesten Version](https://github.com/weihnachtenneuerleben/wne-lightroom-plugin/releases/latest) laden und entpacken.
@@ -16,7 +18,11 @@ Alles liegt unter **Datei > Plug-in-Extras**.
 
 **Rauschreduzierung nach ISO...** Raw-Fotos auswählen und aufrufen. Du siehst vorher, was sich ändert, und kannst alles in einem Schritt rückgängig machen. Ohne Auswahl gilt es für alle Fotos im Filmstreifen.
 
+![Vorher und nachher: Das Rauschen bei hoher ISO ist verringert (schematisch)](bilder/rauschreduzierung.svg)
+
 **Datumsstichwort:** Im Export-Preset „WNE Social Media“ ist es schon dabei. Für eigene Exporte im Export-Dialog links unten **WNE Datumsstichwort** einfügen.
+
+![Exportierter Dateiname aus Datum, Uhrzeit, deinem Namen und Originalname, dazu das Datum als Stichwort](bilder/export.svg)
 
 ## Aktualisieren
 
