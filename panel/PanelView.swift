@@ -7,10 +7,20 @@ final class PanelModel: ObservableObject {
     @Published var stale = false
     /// nach einem Klick gesperrt, bis das Plugin antwortet
     @Published var waiting = false
+    /// eingeklappt: nur eine schmale Zeile
+    @Published var compact = false
+    var toggle: () -> Void = {}
     var send: (Command) -> Void = { _ in }
     var close: () -> Void = {}
 
     var canApply: Bool { state.change > 0 && !state.busy && !stale && !waiting }
+
+    /// Text der eingeklappten Leiste, solange es nichts anzupassen gibt
+    var short: String {
+        if stale { return "Keine Antwort" }
+        if state.busy || waiting { return "Moment …" }
+        return state.icon == "ok" ? "Passt" : "WNE"
+    }
 }
 
 private let night = Color(red: 0.11, green: 0.12, blue: 0.13)
@@ -41,36 +51,85 @@ private struct PillStyle: ButtonStyle {
     }
 }
 
+private struct IconButton: View {
+    let icon: String
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white.opacity(0.5))
+                .frame(width: 20, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
 struct PanelView: View {
     @ObservedObject var model: PanelModel
 
     var body: some View {
+        Group {
+            if model.compact { small } else { full }
+        }
+        .background(RoundedRectangle(cornerRadius: 12).fill(night.opacity(0.97)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var small: some View {
+        let s = model.state
+        let main = symbol(model.stale ? "wait" : s.icon)
+        let preset = symbol(s.presetIcon)
+        return HStack(spacing: 8) {
+            Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 14)).help(s.head)
+            if model.canApply {
+                Button("\(s.change) anpassen") { model.send(.apply) }
+                    .buttonStyle(PillStyle(primary: true))
+                    .help(s.head + ". Rückgängig in einem Schritt")
+            } else {
+                Text(model.short).font(.system(size: 12, weight: .semibold)).foregroundColor(.white.opacity(0.9))
+                    .help(s.head)
+            }
+            if !model.stale && (s.presetIcon == "warn" || s.presetIcon == "error") {
+                Button { model.send(.presets) } label: {
+                    Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
+                        .frame(width: 20, height: 20).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(s.busy || model.waiting)
+                .help(s.presetText).accessibilityLabel(s.presetText)
+            }
+            IconButton(icon: "chevron.down", label: "Leiste ausklappen", action: model.toggle)
+        }
+        .padding(.leading, 11).padding(.trailing, 7)
+        .frame(height: 40)
+        .fixedSize()
+    }
+
+    private var full: some View {
         let s = model.state
         let main = symbol(model.stale ? "wait" : s.icon)
         let preset = symbol(model.stale ? "wait" : s.presetIcon)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 4) {
                 Text("WNE").font(.system(size: 11, weight: .bold)).kerning(1.5).foregroundColor(gold)
                 Spacer()
-                Button(action: model.close) {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.white.opacity(0.5))
-                        .frame(width: 20, height: 20).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Leiste schließen")
-                .accessibilityLabel("Leiste schließen")
+                IconButton(icon: "chevron.up", label: "Leiste einklappen", action: model.toggle)
+                IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
             }
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 15))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.stale ? "Lightroom antwortet nicht" : s.head)
                         .font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
-                    Text(model.stale ? "Falls es so bleibt: Leiste schließen und neu einblenden." : s.sub)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Text(model.stale ? "Falls es so bleibt: Leiste schließen und neu einblenden." : (s.sub.isEmpty ? " " : s.sub))
                         .font(.system(size: 11)).foregroundColor(.white.opacity(0.6))
-                        .lineLimit(2).help(s.sub)
+                        .lineLimit(2, reservesSpace: true).help(s.sub)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
                 Button(s.busy || model.waiting ? "Moment …" : "Anpassen") { model.send(.apply) }
@@ -84,17 +143,15 @@ struct PanelView: View {
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             HStack(spacing: 8) {
                 Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
-                Text(s.presetText).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(1)
+                Text(s.presetText).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
                 Spacer()
                 Button("Presets …") { model.send(.presets) }
                     .buttonStyle(PillStyle())
                     .disabled(model.stale || s.busy || model.waiting)
             }
+            .frame(height: 28)
         }
         .padding(14)
         .frame(width: 290)
-        .background(RoundedRectangle(cornerRadius: 12).fill(night.opacity(0.97)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.14), lineWidth: 1))
-        .environment(\.colorScheme, .dark)
     }
 }

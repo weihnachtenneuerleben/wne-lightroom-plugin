@@ -7,21 +7,14 @@
 import AppKit
 import SwiftUI
 
-/// Der erste Klick wirkt sofort, auch wenn die Leiste nicht aktiv ist
-final class ClickThroughView: NSHostingView<PanelView> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
-final class FloatingPanel: NSPanel {
-    override var canBecomeMain: Bool { false }
-}
-
 final class App: NSObject, NSApplicationDelegate {
     let bridge: Bridge
     let host: String
     let model = PanelModel()
+    static let place = "Leiste"
     var panel: FloatingPanel!
     var view: ClickThroughView!
+    var anchor = Anchor()
     var ticks = 0
     var waitingSince: Date?
     var activity: NSObjectProtocol?
@@ -43,6 +36,15 @@ final class App: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
         }
 
+        model.compact = UserDefaults.standard.bool(forKey: "eingeklappt")
+        model.toggle = { [weak self] in
+            guard let self else { return }
+            self.model.compact.toggle()
+            UserDefaults.standard.set(self.model.compact, forKey: "eingeklappt")
+            // erst nach dem Neuzeichnen stimmt die Größe
+            DispatchQueue.main.async { self.fit() }
+        }
+
         view = ClickThroughView(rootView: PanelView(model: model))
         panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: view.fittingSize),
                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -55,9 +57,9 @@ final class App: NSObject, NSApplicationDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
-        panel.isMovableByWindowBackground = true
-        if !panel.setFrameUsingName("WNELeiste") { placeDefault() }
-        panel.setFrameAutosaveName("WNELeiste")
+        panel.moved = { [weak self] in self?.remember() }
+        if !panel.setFrameUsingName(App.place) || !onScreen() { placeDefault() }
+        setAnchor()
 
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             self?.updateVisibility()
@@ -69,7 +71,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     /// erneut eingeblendet: falls sie außerhalb des Bildschirms liegt, zurückholen
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !onScreen() { placeDefault() }
+        if !onScreen() { placeDefault(); remember() }
         updateVisibility()
         return false
     }
@@ -78,9 +80,20 @@ final class App: NSObject, NSApplicationDelegate {
         NSScreen.screens.contains { $0.visibleFrame.intersection(panel.frame).width > 60 && $0.visibleFrame.intersection(panel.frame).height > 30 }
     }
 
+    /// oben in der Mitte: dort liegen in keinem Modul Bedienfelder
     func placeDefault() {
         guard let area = NSScreen.main?.visibleFrame else { return }
-        panel.setFrameTopLeftPoint(NSPoint(x: area.minX + 24, y: area.maxY - 80))
+        panel.setFrameTopLeftPoint(NSPoint(x: (area.midX - panel.frame.width / 2).rounded(), y: area.maxY - 80))
+    }
+
+    func setAnchor() {
+        guard let area = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
+        anchor = Anchor(frame: panel.frame, in: area)
+    }
+
+    func remember() {
+        setAnchor()
+        panel.saveFrame(usingName: App.place)
     }
 
     func tick() {
@@ -105,13 +118,13 @@ final class App: NSObject, NSApplicationDelegate {
         updateVisibility()
     }
 
-    /// Höhe an den Inhalt anpassen, Oberkante bleibt stehen
+    /// Größe an den Inhalt anpassen
     func fit() {
         let size = view.fittingSize
-        guard abs(size.height - panel.frame.height) > 0.5 || abs(size.width - panel.frame.width) > 0.5 else { return }
-        let top = panel.frame.maxY
-        panel.setFrame(NSRect(x: panel.frame.minX, y: top - size.height, width: size.width, height: size.height), display: true)
+        guard !panel.dragging, abs(size.height - panel.frame.height) > 0.5 || abs(size.width - panel.frame.width) > 0.5 else { return }
+        panel.setFrame(anchor.resize(panel.frame, to: size), display: true)
         panel.invalidateShadow()
+        panel.saveFrame(usingName: App.place)
     }
 
     func updateVisibility() {
