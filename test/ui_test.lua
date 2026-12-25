@@ -23,6 +23,7 @@ local dialogs, answer, window, onWindow = {}, 'ok', nil, nil
 local onSleep, opened, launch = nil, 0, 0
 local PKG, PLUGIN_TAG = '2030.1.1', 'v0.0.1'
 local target, targets, applied = nil, {}, 0
+local exported, revealed, failing, midExport = nil, 0, nil, nil
 
 local WIN = arg[1] == 'windows'
 if WIN then WIN_ENV = true else MAC_ENV = true end
@@ -78,6 +79,27 @@ local mods = {
 		delete = function(p) os.execute('rm -rf ' .. q(p)) end,
 		recursiveFiles = function(p) return sh('find ' .. q(p) .. ' -type f'):gmatch('[^\n]+') end,
 	},
+	LrShell = { revealInShell = function() revealed = revealed + 1 end },
+	LrProgressScope = function() return { isCanceled = function() return false end, done = function() end } end,
+	LrExportSession = function(a)
+		exported = a
+		return {
+			countRenditions = function() return #a.photosToExport end,
+			renditions = function()
+				local i = 0
+				return function()
+					i = i + 1
+					local p = a.photosToExport[i]
+					if not p then return nil end
+					if midExport then midExport(i) end
+					return i, { photo = p, waitForRender = function()
+						if failing == i then return false, 'Datei fehlt' end
+						return true, '/x/' .. i .. '.jpg'
+					end }
+				end
+			end,
+		}
+	end,
 	LrHttp = {
 		openUrlInBrowser = function() end,
 		get = function(url)
@@ -496,6 +518,51 @@ local ok, err = pcall(function()
 		end,
 		function() eq(wrote, 0, 'Story: ohne Auswahl nichts geändert') end,
 	}
+	-- Auswahl exportieren, wenn jedes Foto eine Story hat
+	targets = {}
+	for i = 1, 8 do targets[i] = many[i] many[i].words = { 'Eigene Story' } many[i].getFormattedMetadata = function() return 'DSC' .. i end end
+	target, many[8].words = many[1], { 'Privat' }
+	local dated, during = 0, nil
+	local ExifTool = require 'ExifTool'
+	local addDate = ExifTool.addDate
+	ExifTool.addDate = function() dated = dated + 1 return true end
+	midExport = function(i) if i == 3 then during = i end end
+	revealed, dialogs, failing, exported = 0, {}, nil, nil
+	play {
+		rest,
+		function() click('export') end,
+		function()
+			eq(exported, nil, 'Export: ein Foto ohne Story, also keiner')
+			eq(said('1 Foto ohne Story'), true, 'Export: Grund genannt')
+			many[8].words = { 'Privat', 'Eigene Story' }
+			click('export')
+		end,
+		function()
+			eq(#exported.photosToExport, 8, 'Export: ganze Auswahl')
+			eq(during, 3, 'Export: läuft durch')
+			eq(words(8), 'Privat+Eigene Story', 'Export: Stichwörter bleiben')
+			eq(exported.exportSettings.LR_tokenCustomString, 'ErikaMustermann', 'Export: Name aus dem Preset')
+			eq(dated, 8, 'Export: Datumsstichwort je Datei')
+			eq(revealed, 1, 'Export: Ordner einmal gezeigt')
+			eq(said('8 Fotos exportiert'), true, 'Export: gemeldet')
+			eq(shows('export=\n'), true, 'Export: danach wieder frei')
+			exported, failing = nil, 2
+			click('export')
+		end,
+		function()
+			eq(#exported.photosToExport, 8, 'Export: noch einmal')
+			eq(said('DSC2: Datei fehlt') and said('7 Fotos exportiert, 1 Problem'), true, 'Export: Fehler genannt')
+			exported, failing = nil, nil
+			local text = read(SOCIAL)
+			local h = io.open(SOCIAL, 'wb') h:write((text:gsub('ErikaMustermann', 'VornameNachname'))) h:close()
+			click('export')
+		end,
+		function()
+			eq(exported, nil, 'Export: ohne Namen kein Export')
+			eq(said('zuerst deinen Namen'), true, 'Export: Name verlangt')
+		end,
+	}
+	ExifTool.addDate, midExport = addDate, nil
 	targets, target = { photo }, photo
 	-- nach dem Schließen wieder zu öffnen; ohne Lebenszeichen endet die Schleife
 	before = opened

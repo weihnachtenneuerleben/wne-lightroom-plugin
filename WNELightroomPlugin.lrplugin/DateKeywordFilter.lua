@@ -7,12 +7,10 @@ Fehlt bei einer Datei das Stichwort, bleibt die Datei trotzdem exportiert;
 am Ende meldet ein Dialog, welche betroffen sind.
 ------------------------------------------------------------------------------]]
 
-local LrDate = import 'LrDate'
 local LrDialogs = import 'LrDialogs'
 local LrPathUtils = import 'LrPathUtils'
 
 local ExifTool = require 'ExifTool'
-local PresetLogic = require 'PresetLogic'
 
 local Filter = {}
 
@@ -29,28 +27,14 @@ function Filter.sectionForFilterInDialog(f, _)
 	}
 end
 
--- Aufnahmedatum eines Fotos als JJJJMMTT oder nil
-local function keywordFor(photo)
-	local t = photo:getRawMetadata('dateTimeOriginal')
-		or photo:getRawMetadata('dateTimeDigitized')
-		or photo:getRawMetadata('dateTime')
-	if not t then return nil end
-	return PresetLogic.dateKeyword(LrDate.timeToUserFormat(t, '%Y'), LrDate.timeToUserFormat(t, '%m'), LrDate.timeToUserFormat(t, '%d'))
-end
-
 function Filter.postProcessRenderedPhotos(_, filterContext)
 	local problems = {}
 	for sourceRendition, _ in filterContext:renditions() do
 		local ok, pathOrMessage = sourceRendition:waitForRender()
 		if ok then
 			local name = LrPathUtils.leafName(pathOrMessage)
-			local keyword = keywordFor(sourceRendition.photo)
-			if not keyword then
-				problems[#problems + 1] = name .. ': kein Aufnahmedatum'
-			else
-				local done, err = ExifTool.addKeyword(pathOrMessage, keyword)
-				if not done then problems[#problems + 1] = name .. ': ' .. tostring(err) end
-			end
+			local done, err = ExifTool.addDate(sourceRendition.photo, pathOrMessage)
+			if not done then problems[#problems + 1] = name .. ': ' .. tostring(err) end
 		end
 	end
 	if #problems > 0 then

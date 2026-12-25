@@ -28,6 +28,8 @@ struct PanelState: Equatable {
     /// ausgewählte Fotos, und davon ohne Story
     var total = 0
     var noStory = 0
+    /// Fortschritt eines laufenden Exports, sonst leer
+    var export = ""
     var busy = false
     var hidden = false
 
@@ -51,6 +53,7 @@ struct PanelState: Equatable {
             case "total": total = Int(value) ?? 0
             case "noStory": noStory = Int(value) ?? 0
             case "storyNote": storyNote = value
+            case "export": export = value
             case "group": group = value
             case "story":
                 guard let bar = value.firstIndex(of: "|"), let n = Int(value[..<bar]) else { continue }
@@ -64,7 +67,7 @@ struct PanelState: Equatable {
     init() {}
 }
 
-enum Command: String { case apply, look, story, preview, presets, close }
+enum Command: String { case apply, look, story, export, preview, presets, close }
 
 final class Bridge {
     let folder: URL

@@ -29,7 +29,7 @@ eq(L.fileName('Jürgen', 'Müller-Weiß'), 'JuergenMueller-Weiss', 'Umlaute')
 local social = read('WNELightroomPlugin.lrplugin/presets/export/WNE Social Media.lrtemplate')
 eq(L.nameFromPreset(social), 'VornameNachname', 'Platzhalter im Preset')
 eq(L.nameFromPreset(L.personalize(social, 'AnnaBeispiel')), 'AnnaBeispiel', 'Personalisieren')
-eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.16.1', 'Version aus Info.lua')
+eq(L.versionOfInfo(read('WNELightroomPlugin.lrplugin/Info.lua')), '0.17.1', 'Version aus Info.lua')
 local R = require 'Report'
 local function out(states)
 	local res = {}
@@ -197,4 +197,19 @@ what, plan = Stories.plan(stories, stories[1], { 'Chorprobe, Musik, Privat', 'Ch
 eq(what, 'remove', 'Stories: alle haben sie, also entfernen')
 eq(table.concat(plan[1], '+'), 'Chorprobe+Musik', 'Stories: eigene Stichwörter bleiben')
 eq(table.concat(plan[2], '+'), 'Chorprobe', 'Stories: Musik braucht noch das Konzert')
+
+-- Export-Preset ohne Dialog verwenden
+local tpl = 's = {\n\tid = "X",\n\tvalue = {\n\t\ta = true,\n\t\tb = -0.5,\n\t\tc = "Zitat \\" und \\\\ \\195\\164 {",\n\t\texportFilters = {\n\t\t\t{\n\t\t\t\tid = "x.datumsstichwort",\n\t\t\t},\n\t\t},\n\t\tliste = {\n\t\t\t"eins",\n\t\t\t2,\n\t\t},\n\t\texport_postProcessing = "revealInFinder",\n\t\ttokenCustomString = "ErikaMustermann",\n\t},\n\tversion = 0,\n}'
+local ex = assert(L.exportSettings(tpl))
+eq(ex.values.LR_a, true, 'Export: Wahrheitswert')
+eq(ex.values.LR_b, -0.5, 'Export: Zahl')
+eq(ex.values.LR_c, 'Zitat " und \\ ä {', 'Export: Text mit Sonderzeichen')
+eq(ex.values.LR_liste[1] .. ex.values.LR_liste[2], 'eins2', 'Export: Liste')
+eq(ex.date, true, 'Export: Datumsstichwort erkannt')
+eq(ex.values.LR_exportFilters, nil, 'Export: Aktion nicht doppelt')
+eq(ex.reveal, true, 'Export: Ordner zeigen')
+eq(select(2, L.exportSettings((tpl:gsub('ErikaMustermann', 'VornameNachname')))), 'name', 'Export: Platzhalter statt Name')
+eq((L.exportSettings('s = {\n value = {')), nil, 'Export: halbe Datei')
+eq((L.exportSettings('os.exit()')), nil, 'Export: kein Preset')
+eq((L.exportSettings(nil)), nil, 'Export: Datei fehlt')
 print('OK, ' .. n .. ' Tests')

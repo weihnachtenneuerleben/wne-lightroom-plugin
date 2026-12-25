@@ -23,6 +23,9 @@ final class PanelModel: ObservableObject {
 
     var canAssign: Bool { state.total > 0 && !state.busy && !stale && !waiting }
 
+    /// erst, wenn jedes ausgewählte Foto eine Story hat, und nur ein Export gleichzeitig
+    var canExport: Bool { canAssign && state.noStory == 0 && state.export.isEmpty }
+
     /// ausgewählte Fotos ohne Story, für die eingeklappte Leiste; 0, solange geprüft wird
     var missing: Int {
         let known = state.icon == "ok" || state.icon == "warn" || state.icon == "none"
@@ -247,6 +250,12 @@ struct PanelView: View {
         .fixedSize()
     }
 
+    private var exportText: String {
+        let s = model.state
+        if !s.export.isEmpty { return s.export }
+        return s.total == 0 ? "Exportieren" : s.total == 1 ? "1 Foto exportieren" : "\(s.total) Fotos exportieren"
+    }
+
     @ViewBuilder private var stories: some View {
         let s = model.state
         if !s.stories.isEmpty || !s.storyNote.isEmpty {
@@ -265,6 +274,16 @@ struct PanelView: View {
                 }
                 .disabled(!model.canAssign)
                 .opacity(s.total > 0 && !model.stale ? 1 : 0.4)
+                Button { model.send(.export) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text(exportText).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PillStyle())
+                .disabled(!model.canExport)
+                .help(s.noStory > 0 ? "Erst jedem ausgewählten Foto eine Story zuweisen" : "Exportiert die ausgewählten Fotos mit dem Preset WNE Social Media")
             } else {
                 Text(s.storyNote).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
             }
