@@ -34,7 +34,7 @@ Source.ISO_RULES = 'iso-regeln.txt'
 Source.CHECK_SECONDS = 6 * 3600
 
 local HEADERS = {
-	{ field = 'User-Agent', value = 'WNE-Preset-Sync-Lightroom-Plugin' },
+	{ field = 'User-Agent', value = 'WNE-Lightroom-Plugin' },
 	{ field = 'Accept', value = 'application/vnd.github+json' },
 }
 

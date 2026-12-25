@@ -15,8 +15,8 @@ local mods = {
 	LrTasks = { execute = function(c) local r = os.execute(c) return (r == true or r == 0) and 0 or 1 end },
 }
 function import(name) return assert(mods[name], name) end
-_PLUGIN = { path = child(child(DIR, 'Mein Plugin & mehr'), 'WNEPresetSync.lrplugin') }
-package.path = 'WNEPresetSync.lrplugin/?.lua;' .. package.path
+_PLUGIN = { path = child(child(DIR, 'Mein Plugin & mehr'), 'WNELightroomPlugin.lrplugin') }
+package.path = 'WNELightroomPlugin.lrplugin/?.lua;' .. package.path
 
 local ExifTool = require 'ExifTool'
 assert(ExifTool.available(), 'ExifTool nicht gefunden')

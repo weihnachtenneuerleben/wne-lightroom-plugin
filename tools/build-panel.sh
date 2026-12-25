@@ -1,11 +1,11 @@
 #!/bin/sh
-# Baut die schwebende Leiste (panel/) nach WNEPresetSync.lrplugin/WNE Leiste.app.
+# Baut die schwebende Leiste (panel/) nach WNELightroomPlugin.lrplugin/WNE Leiste.app.
 # Nur auf dem Mac, braucht die Command Line Tools. Lokal signiert, nicht von
 # Apple beglaubigt: für die Weitergabe reicht das noch nicht.
 # Aufruf aus dem Repo-Ordner: sh tools/build-panel.sh
 set -e
 cd "$(dirname "$0")/.."
-V=$(sed -n 's/.*major = \([0-9]*\), minor = \([0-9]*\), revision = \([0-9]*\).*/\1.\2.\3/p' WNEPresetSync.lrplugin/Info.lua)
+V=$(sed -n 's/.*major = \([0-9]*\), minor = \([0-9]*\), revision = \([0-9]*\).*/\1.\2.\3/p' WNELightroomPlugin.lrplugin/Info.lua)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 APP="$TMP/WNE Leiste.app"
@@ -34,6 +34,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP"
-rm -rf "WNEPresetSync.lrplugin/WNE Leiste.app"
-mv "$APP" WNEPresetSync.lrplugin/
-echo "Fertig: WNEPresetSync.lrplugin/WNE Leiste.app ($V)"
+rm -rf "WNELightroomPlugin.lrplugin/WNE Leiste.app"
+mv "$APP" WNELightroomPlugin.lrplugin/
+echo "Fertig: WNELightroomPlugin.lrplugin/WNE Leiste.app ($V)"

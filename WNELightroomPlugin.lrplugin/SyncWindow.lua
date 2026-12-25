@@ -99,13 +99,13 @@ local SyncWindow = {}
 
 --- onClose: wird nach dem Schließen aufgerufen (optional)
 function SyncWindow.open(onClose)
-	LrFunctionContext.postAsyncTaskWithContext('WNEPresetSync', function(context)
+	LrFunctionContext.postAsyncTaskWithContext('WNELightroomPlugin', function(context)
 		LrDialogs.attachErrorDialogToFunctionContext(context)
 		local props = LrBinding.makePropertyTable(context)
 
 		-- Paket holen (GitHub, sonst zwischengespeichert, sonst mitgeliefert)
 		local progress = LrDialogs.showModalProgressDialog {
-			title = 'WNE Preset Sync',
+			title = 'WNE Lightroom Plugin',
 			caption = 'Hole die aktuellen Presets von GitHub ...',
 			functionContext = context,
 		}
@@ -116,7 +116,7 @@ function SyncWindow.open(onClose)
 		local plugin = Update.check(false)
 		progress:done()
 		if not pkg then
-			LrDialogs.message('WNE Preset Sync', 'Kein Preset-Paket gefunden: ' .. tostring(why), 'critical')
+			LrDialogs.message('WNE Lightroom Plugin', 'Kein Preset-Paket gefunden: ' .. tostring(why), 'critical')
 			return
 		end
 		local items = pkg.items
@@ -181,7 +181,7 @@ function SyncWindow.open(onClose)
 					pkg = fresh
 				elseif fresh then
 					props.busy = false
-					LrDialogs.message('WNE Preset Sync', 'Das Paket auf GitHub enthält jetzt andere Presets. Bitte das Fenster schließen und neu öffnen.', 'info')
+					LrDialogs.message('WNE Lightroom Plugin', 'Das Paket auf GitHub enthält jetzt andere Presets. Bitte das Fenster schließen und neu öffnen.', 'info')
 					return
 				end
 			end
@@ -191,14 +191,14 @@ function SyncWindow.open(onClose)
 
 		local function install()
 			if nameMissing() then
-				LrDialogs.message('WNE Preset Sync', 'Vorname und Nachname sind Pflichtfelder. Der Name steht in jedem exportierten Dateinamen.', 'warning')
+				LrDialogs.message('WNE Lightroom Plugin', 'Vorname und Nachname sind Pflichtfelder. Der Name steht in jedem exportierten Dateinamen.', 'warning')
 				return
 			end
 			prefs.firstName = props.firstName
 			prefs.lastName = props.lastName
 			check()
 			if props.pending == 0 then
-				LrDialogs.message('WNE Preset Sync', 'Alles ist aktuell, es gibt nichts zu installieren.', 'info')
+				LrDialogs.message('WNE Lightroom Plugin', 'Alles ist aktuell, es gibt nichts zu installieren.', 'info')
 				return
 			end
 			local answer = LrDialogs.confirm('WNE-Presets installieren?',
@@ -275,7 +275,7 @@ function SyncWindow.open(onClose)
 				f:column {
 					spacing = f:label_spacing(),
 					fill_horizontal = 1,
-					f:static_text { title = 'WNE Preset Sync', font = { name = '<system/bold>', size = 17 } },
+					f:static_text { title = 'WNE Lightroom Plugin', font = { name = '<system/bold>', size = 17 } },
 					f:row {
 						spacing = f:label_spacing(),
 						f:picture { value = LrView.bind 'headIcon' },
@@ -386,7 +386,7 @@ function SyncWindow.open(onClose)
 						f:static_text {
 							title = Update.canInstallHere()
 								and 'Ein Klick lädt und installiert sie. Danach Lightroom neu starten.'
-								or 'Zip laden, entpacken, den alten Ordner WNEPresetSync.lrplugin damit ersetzen und Lightroom neu starten.',
+								or 'Zip laden, entpacken, den alten Ordner WNELightroomPlugin.lrplugin damit ersetzen und Lightroom neu starten.',
 							font = '<system/small>',
 							text_color = GRAY,
 							fill_horizontal = 1,
@@ -403,7 +403,7 @@ function SyncWindow.open(onClose)
 		local contents = f:column(layout)
 
 		LrDialogs.presentModalDialog {
-			title = 'WNE Preset Sync',
+			title = 'WNE Lightroom Plugin',
 			contents = contents,
 			actionVerb = 'Schließen',
 			cancelVerb = '< exclude >',

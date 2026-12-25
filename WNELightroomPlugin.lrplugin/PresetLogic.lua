@@ -22,8 +22,8 @@ PresetLogic.SCAN = {
 
 PresetLogic.EXTENSION = { develop = 'xmp', export = 'lrtemplate', filter = 'lrtemplate' }
 
-PresetLogic.BACKUP = { 'Adobe', 'Lightroom', 'WNE Preset Sync', 'Backup' }
-PresetLogic.CACHE = { 'Adobe', 'Lightroom', 'WNE Preset Sync', 'Paket' }
+PresetLogic.BACKUP = { 'Adobe', 'Lightroom', 'WNE Lightroom Plugin', 'Backup' }
+PresetLogic.CACHE = { 'Adobe', 'Lightroom', 'WNE Lightroom Plugin', 'Paket' }
 
 --- eindeutige Kennung eines Presets aus dem Dateiinhalt
 --- .xmp: crs:UUID="..."; .lrtemplate: id = "..." (oberste Ebene)
@@ -202,12 +202,12 @@ function PresetLogic.startNotice(s)
 		.. '|' .. (s.newer or '-')
 	if key == s.seen then return nil end
 	if s.nameMissing then
-		return { key = key, action = 'window', verb = 'Einrichten', title = 'WNE Preset Sync einrichten',
+		return { key = key, action = 'window', verb = 'Einrichten', title = 'WNE Lightroom Plugin einrichten',
 			text = 'Trag einmal deinen Namen ein und installiere die Presets.' }
 	end
 	local n = presets and (s.pending == 1 and '1 Preset fehlt oder ist veraltet' or s.pending .. ' Presets fehlen oder sind veraltet')
 	if s.newer then
-		return { key = key, action = 'window', verb = 'Fenster öffnen', title = 'Neue Version von WNE Preset Sync',
+		return { key = key, action = 'window', verb = 'Fenster öffnen', title = 'Neue Version des WNE Lightroom Plugins',
 			text = 'Version ' .. s.newer .. ' ist verfügbar.' .. (n and (' Außerdem: ' .. n .. '.') or '') }
 	end
 	return { key = key, action = 'install', verb = 'Jetzt aktualisieren', title = n,
@@ -217,13 +217,13 @@ end
 --- Download-Adresse der Plugin-Zip zu einem Release-Tag ("v0.7.0"), nach dem
 --- Namensmuster von tools/zip-plugin.sh. Nur für saubere Versionsnummern,
 --- damit nichts Fremdes in die Adresse oder die Shell gelangt.
-PresetLogic.PLUGIN_REPO = 'weihnachtenneuerleben/wne-lightroom-preset-sync'
+PresetLogic.PLUGIN_REPO = 'weihnachtenneuerleben/wne-lightroom-plugin'
 function PresetLogic.pluginZipUrl(tag)
 	if type(tag) ~= 'string' then return nil end
 	local v = tag:match('^[vV]?(%d+%.%d+%.%d+)$')
 	if not v then return nil end
 	return 'https://github.com/' .. PresetLogic.PLUGIN_REPO .. '/releases/download/' .. tag
-		.. '/WNEPresetSync-' .. v .. '.zip'
+		.. '/WNELightroomPlugin-' .. v .. '.zip'
 end
 
 --- Datumsstichwort: Aufnahmedatum als JJJJMMTT

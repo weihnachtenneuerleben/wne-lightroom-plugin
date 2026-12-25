@@ -3,6 +3,7 @@ Files.lua
 Gemeinsame Datei-Helfer: Ordner von Adobe finden, Dateien lesen und schreiben.
 ------------------------------------------------------------------------------]]
 
+local LrFileUtils = import 'LrFileUtils'
 local LrPathUtils = import 'LrPathUtils'
 
 local Files = {}
@@ -46,6 +47,13 @@ function Files.writeAll(path, s)
 	local closed, cErr = f:close()
 	if not ok or not closed then return false, wErr or cErr or 'Schreiben fehlgeschlagen' end
 	return true
+end
+
+--- Backup und Paket aus der Zeit als „Preset Sync“ übernehmen
+function Files.adoptOldData()
+	local base = Files.join(Files.appData(), { 'Adobe', 'Lightroom' })
+	local old, new = LrPathUtils.child(base, 'WNE Preset Sync'), LrPathUtils.child(base, 'WNE Lightroom Plugin')
+	if LrFileUtils.exists(old) and not LrFileUtils.exists(new) then LrFileUtils.move(old, new) end
 end
 
 return Files

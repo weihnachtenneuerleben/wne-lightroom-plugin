@@ -43,7 +43,7 @@ local state -- was die Leiste zeigt; bleibt über das Einblenden hinaus gemerkt
 local function shellQuote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 
 function Panel.folder()
-	return Files.join(Files.appData(), { 'Adobe', 'Lightroom', 'WNE Preset Sync', 'Leiste' })
+	return Files.join(Files.appData(), { 'Adobe', 'Lightroom', 'WNE Lightroom Plugin', 'Leiste' })
 end
 
 --- Stand als Text für die Leiste
@@ -311,7 +311,7 @@ function Panel.open()
 	end
 	running = true
 	state = { presetIcon = 'wait', presetText = 'Prüfe Presets …', hidden = false }
-	LrFunctionContext.postAsyncTaskWithContext('WNEPresetSyncPanel', function(context)
+	LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginPanel', function(context)
 		context:addCleanupHandler(function() running = false end)
 		LrDialogs.attachErrorDialogToFunctionContext(context)
 		loop()

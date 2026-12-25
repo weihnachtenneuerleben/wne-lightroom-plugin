@@ -137,7 +137,7 @@ final class App: NSObject, NSApplicationDelegate {
 
 let args = CommandLine.arguments
 guard args.count > 1 else {
-    FileHandle.standardError.write(Data("Diese Leiste startet das Plugin WNE Preset Sync in Lightroom.\n".utf8))
+    FileHandle.standardError.write(Data("Diese Leiste startet das WNE Lightroom Plugin.\n".utf8))
     exit(2)
 }
 let delegate = App(folder: URL(fileURLWithPath: args[1]), host: args.count > 2 ? args[2] : "com.adobe.LightroomClassicCC7")
