@@ -58,7 +58,9 @@ Datei > Plug-in-Extras > **Leiste einblenden** zeigt eine kleine Leiste, die bei
 
 **Stories:** Darunter stehen Stories aus einer Textdatei, nach Bereichen gegliedert. Ein Klick gibt den ausgewählten Fotos die Stichwörter der Story, ein Foto darf mehrere haben. Haben schon alle Fotos die Story, entfernt der Klick sie wieder; Stichwörter, die eine andere Story des Fotos braucht, bleiben. Beides ist ein Rückgängig-Schritt. Die mitgelieferte `stories.txt` enthält erfundene Beispiele und erklärt den Aufbau. Eine eigene Liste unter `Adobe/Lightroom/WNE Lightroom Plugin/stories.txt` geht vor und bleibt bei Updates erhalten. Unter Windows gibt es die Zuweisung noch nicht.
 
-**Exportieren:** Der Knopf unter den Stories exportiert die ausgewählten Fotos mit dem installierten Preset WNE Social Media, ohne Export-Dialog (`Export.lua`). Er ist frei, sobald jedes ausgewählte Foto eine Story hat. Größe, Ordner und Dateiname kommen aus dem Preset. Ohne eingetragenen Namen öffnet sich stattdessen das Preset-Fenster. Das Datumsstichwort schreibt der Export selbst.
+**Exportieren:** Der Knopf unter den Stories exportiert die ausgewählten Fotos mit dem installierten Preset WNE Social Media, ohne Export-Dialog (`Export.lua`). Er ist frei, sobald jedes ausgewählte Foto eine Story hat. Größe, Ordner und Dateiname kommen aus dem Preset. Ohne eingetragenen Namen führt er stattdessen zum Namensfeld. Das Datumsstichwort schreibt der Export selbst.
+
+**Presets:** „Presets …“ wechselt in der Leiste zu Name, Installieren, Neu prüfen und Plugin-Update. Nur solange diese Ansicht offen ist und jemand in ein Namensfeld klickt, bekommt die Leiste die Tastatur. Das Fenster **Presets synchronisieren...** bleibt im Menü, für Windows und solange die Leiste nicht in den Releases ist.
 
 Die Leiste ist ein kleines Programm im Plugin-Ordner (`WNE Leiste.app`, Quelltext in `panel/`). Es beendet sich mit Lightroom und braucht keine Freigabe für Bedienungshilfen. Es ist noch nicht von Apple beglaubigt und deshalb nicht in den Releases enthalten. Selbst bauen: `sh tools/build-panel.sh`, testen: `sh test/panel_test.sh`.
 

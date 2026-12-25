@@ -23,6 +23,7 @@ local dialogs, answer, window, onWindow = {}, 'ok', nil, nil
 local onSleep, opened, launch = nil, 0, 0
 local PKG, PLUGIN_TAG = '2030.1.1', 'v0.0.1'
 local target, targets, applied = nil, {}, 0
+local browsed
 local exported, revealed, failing, midExport = nil, 0, nil, nil
 
 local WIN = arg[1] == 'windows'
@@ -101,7 +102,7 @@ local mods = {
 		}
 	end,
 	LrHttp = {
-		openUrlInBrowser = function() end,
+		openUrlInBrowser = function(u) browsed = u end,
 		get = function(url)
 			requests = requests + 1
 			if not online then return nil end
@@ -561,6 +562,47 @@ local ok, err = pcall(function()
 			eq(exported, nil, 'Export: ohne Namen kein Export')
 			eq(said('zuerst deinen Namen'), true, 'Export: Name verlangt')
 		end,
+	}
+	-- Presets und Name in der Leiste, ohne Fenster
+	local function install(names) clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\ninstall\n' .. names .. '\nEND\n') end
+	local own
+	window, requests, online, dialogs = nil, 0, true, {}
+	prefs.firstName, prefs.lastName, prefs.pluginTag, PLUGIN_TAG = 'Erika', 'Mustermann', nil, 'v0.0.1'
+	play {
+		rest,
+		function()
+			eq(not shows('pending=0\n') and shows('firstName=Erika\n'), true, 'Presets: Stand und Name angezeigt')
+			eq(shows('fileName=ErikaMustermann\n'), true, 'Presets: Name im Dateinamen')
+			install('Erika\t ')
+		end,
+		function()
+			eq(prefs.lastName, 'Mustermann', 'Presets: halber Name wird nicht gemerkt')
+			eq(not shows('pending=0\n') and said('Vor- und Nachnamen'), true, 'Presets: und nichts installiert')
+			own = requests
+			install(' Jörg \t Muster-Mann ')
+		end,
+		function()
+			eq(prefs.firstName .. '|' .. prefs.lastName, 'Jörg|Muster-Mann', 'Presets: Name gemerkt')
+			eq(read(SOCIAL):find('"JoergMuster-Mann"', 1, true) ~= nil, true, 'Presets: neuer Name eingesetzt')
+			eq(shows('pending=0\n') and shows('presetHead=Fertig installiert\n'), true, 'Presets: gemeldet')
+			eq(shows('presetText=Presets aktuell\n'), true, 'Presets: Zeile unten')
+			eq(requests, own, 'Presets: Installieren fragt nicht erneut bei GitHub')
+			PLUGIN_TAG = 'v99.0.0'
+			click('refresh')
+		end,
+		function()
+			eq(requests > own, true, 'Presets: Neu prüfen fragt GitHub')
+			eq(shows('pluginNote=Plugin 99.0.0 verfügbar\n') and shows('pluginAction=Herunterladen\n'), true, 'Presets: neue Plugin-Version')
+			eq(shows('presetHead=Alles aktuell\n'), true, 'Presets: danach aktuell')
+			click('update')
+		end,
+		function()
+			eq(browsed ~= nil and browsed:find('v99.0.0', 1, true) ~= nil, true, 'Presets: Update im Entwicklerordner nur im Browser')
+			eq(window, nil, 'Presets: kein Fenster')
+			PLUGIN_TAG = 'v0.0.1'
+			click('refresh')
+		end,
+		function() eq(shows('pluginNote=\n'), true, 'Presets: Hinweis wieder weg') end,
 	}
 	ExifTool.addDate, midExport = addDate, nil
 	targets, target = { photo }, photo

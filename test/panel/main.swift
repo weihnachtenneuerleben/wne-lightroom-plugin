@@ -158,6 +158,47 @@ check(!pressExport("noStory=1"), "ohne Story kein Export")
 check(!pressExport("export=Exportiert 1 von 3"), "kein zweiter Export gleichzeitig")
 event(.leftMouseDown, inside); event(.leftMouseUp, inside)
 check(assigned.count == 3, "Zuweisen geht während des Exports: \(assigned)")
+
+// Ansicht „Presets“: Name eintippen, installieren
+func fields(_ v: NSView) -> [NSTextField] { (v as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? v.subviews.flatMap(fields) }
+var saved: [String] = [], released = 0
+model.save = { saved.append($0 + "|" + $1) }
+model.release = { released += 1; panel.giveBackKeyboard() }
+panel.typing = { model.presets }
+panel.becomesKeyOnlyIfNeeded = true
+check(!panel.canBecomeKey, "bei den Fotos behält Lightroom die Tastatur")
+model.state = PanelState(text: "total=3\npending=2\nnameMissing=1\nstory=3|x\nEND")!
+settle()
+panel.setContentSize(view.fittingSize)
+settle()
+sent = []
+let send = at(80, view.fittingSize.height - 14 - 28 - 21 - 14)
+event(.leftMouseDown, send); event(.leftMouseUp, send)
+check(model.presets && sent.isEmpty, "Export ohne Namen führt zum Namensfeld")
+panel.setContentSize(view.fittingSize)
+settle()
+check(panel.canBecomeKey && fields(view).count == 2, "zwei Namensfelder")
+check(!model.canInstall, "ohne Namen kein Installieren")
+let names = fields(view).sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+for (f, word) in zip(names, ["Erika", "Mustermann"]) {
+    let r = f.convert(f.bounds, to: nil)
+    let p = NSPoint(x: panel.frame.minX + r.midX, y: panel.frame.minY + r.midY)
+    let origin = panel.frame.origin
+    event(.leftMouseDown, p)
+    event(.leftMouseUp, p)
+    check(panel.firstResponder is NSText, "Klick ins Namensfeld")
+    (panel.firstResponder as! NSText).insertText(word)
+    settle()
+    check(panel.frame.origin == origin, "Leiste bleibt stehen")
+}
+check(model.first == "Erika" && model.last == "Mustermann" && model.canInstall, "Name getippt: \(model.first) \(model.last)")
+model.last = " Mustermann "
+model.install()
+check(saved == ["Erika|Mustermann"] && released == 1, "Name übergeben: \(saved)")
+model.state.firstName = "Erika"; model.state.lastName = "Mustermann"; model.state.pending = 0
+check(!model.canInstall, "nichts zu tun, Knopf aus")
+model.closePresets()
+check(!model.presets && !panel.canBecomeKey, "zurück zu den Fotos")
 panel.orderOut(nil)
 
 // Größe ändern: die Kante am Bildschirmrand bleibt stehen
@@ -172,12 +213,13 @@ for (x, y) in [(10.0, 850.0), (1360, 850), (1360, 10), (10, 10), (685, 850)] {
 }
 
 if CommandLine.arguments.count > 1 {
-    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false, group: String? = nil) {
+    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false, group: String? = nil, presets: Bool = false) {
         let m = PanelModel()
         m.state = PanelState(text: t)!
         m.stale = stale
         m.compact = compact
         m.group = group
+        if presets { m.openPresets() }
         let v = NSHostingView(rootView: PanelView(model: m))
         v.frame = NSRect(origin: .zero, size: v.fittingSize)
         let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -192,6 +234,10 @@ if CommandLine.arguments.count > 1 {
     draw("10-stories", s + "total=24\nnoStory=5\nstory=12|Lichterfahrt\nstory=0|Plätzchen\nstory=24|Baumschmücken\nstory=7|Hinter der Bühne\nEND")
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
+    let pkg = "source=Paket 2026.12.6 von GitHub\nversion=0.18.0\n"
+    draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\n" + pkg + "END", presets: true)
+    draw("21-presets-neu", "presetIcon=warn\npresetHead=Bitte deinen Namen eintragen\npresetSub=Er kommt in jeden exportierten Dateinamen.\npending=5\nnameMissing=1\n" + pkg + "END", presets: true)
+    draw("22-presets-alles", "presetIcon=warn\npresetHead=2 Presets fehlen oder sind veraltet\npresetSub=Mit „Installieren“ bringst du alles auf den Stand des Pakets.\npending=2\npresetNote=WNE raw: Fehler – Sicherung fehlgeschlagen: kein Platz\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\npluginNote=Plugin 0.19.0 verfügbar\npluginAction=Installieren\n" + pkg + "END", presets: true)
     draw("19-bereit", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("18-export", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\nexport=Exportiert 3 von 8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")
     draw("14-klein-ohne", "icon=ok\ntotal=1\nnoStory=1\npresetIcon=ok\nstory=0|x\nEND", compact: true)

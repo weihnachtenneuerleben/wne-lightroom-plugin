@@ -2,7 +2,7 @@
 // Austausch mit dem Plugin über kleine Textdateien (Gegenstück: Panel.lua).
 //   stand.txt    Plugin -> Leiste: Zeilen "name=wert", letzte Zeile END
 //                (story=Anzahl|Name je Story, davor group=Bereich)
-//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, evtl. Name der Story, END
+//   befehl.txt   Leiste -> Plugin: Kennung, Befehl, evtl. Angabe (Story oder Name), END
 //   leiste.txt   Leiste -> Plugin: Lebenszeichen (zählt hoch)
 import Foundation
 
@@ -30,6 +30,21 @@ struct PanelState: Equatable {
     var noStory = 0
     /// Fortschritt eines laufenden Exports, sonst leer
     var export = ""
+    // Ansicht „Presets“
+    var presetHead = ""
+    var presetSub = ""
+    var presetNote = ""
+    /// so viele Presets fehlen oder sind veraltet
+    var pending = 0
+    var nameMissing = false
+    var firstName = ""
+    var lastName = ""
+    var fileName = ""
+    var source = ""
+    var version = ""
+    var pluginNote = ""
+    /// Beschriftung des Knopfs zum Plugin-Update, leer = keiner
+    var pluginAction = ""
     var busy = false
     var hidden = false
 
@@ -54,6 +69,18 @@ struct PanelState: Equatable {
             case "noStory": noStory = Int(value) ?? 0
             case "storyNote": storyNote = value
             case "export": export = value
+            case "presetHead": presetHead = value
+            case "presetSub": presetSub = value
+            case "presetNote": presetNote = value
+            case "pending": pending = Int(value) ?? 0
+            case "nameMissing": nameMissing = value == "1"
+            case "firstName": firstName = value
+            case "lastName": lastName = value
+            case "fileName": fileName = value
+            case "source": source = value
+            case "version": version = value
+            case "pluginNote": pluginNote = value
+            case "pluginAction": pluginAction = value
             case "group": group = value
             case "story":
                 guard let bar = value.firstIndex(of: "|"), let n = Int(value[..<bar]) else { continue }
@@ -67,7 +94,7 @@ struct PanelState: Equatable {
     init() {}
 }
 
-enum Command: String { case apply, look, story, export, preview, presets, close }
+enum Command: String { case apply, look, story, export, preview, install, refresh, update, close }
 
 final class Bridge {
     let folder: URL
