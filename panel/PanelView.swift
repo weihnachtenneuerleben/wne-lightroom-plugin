@@ -222,7 +222,7 @@ struct PanelView: View {
 
     private var lookHelp: String {
         model.state.fresh > 0
-            ? "Wendet das Preset farbe und die Rauschreduzierung auf \(model.state.fresh == 1 ? "1 unbearbeitetes Foto" : "\(model.state.fresh) unbearbeitete Fotos") an. Schon bearbeitete bleiben, wie sie sind. Rückgängig in einem Schritt"
+            ? "Wendet das Preset WNE farbe und die Rauschreduzierung auf \(model.state.fresh == 1 ? "1 unbearbeitetes Foto" : "\(model.state.fresh) unbearbeitete Fotos") an. Schon bearbeitete bleiben, wie sie sind. Rückgängig in einem Schritt"
             : "Nur für Raw-Fotos, die noch nicht bearbeitet sind"
     }
 
@@ -263,7 +263,7 @@ struct PanelView: View {
                         .frame(width: 24, height: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(lookHelp).accessibilityLabel("farbe und Rauschreduzierung anwenden")
+                .help(lookHelp).accessibilityLabel("Farbe und Rauschreduzierung anwenden")
             }
             if !model.stale && (s.presetIcon == "warn" || s.presetIcon == "error") {
                 Button { model.openPresets() } label: {
@@ -439,7 +439,7 @@ struct PanelView: View {
             Button { model.send(.look) } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "wand.and.stars")
-                    Text(s.fresh > 0 ? "farbe + Rauschreduzierung (\(s.fresh))" : "farbe + Rauschreduzierung").lineLimit(1)
+                    Text(s.fresh > 0 ? "Farbe + Rauschreduzierung (\(s.fresh))" : "Farbe + Rauschreduzierung").lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
             }
