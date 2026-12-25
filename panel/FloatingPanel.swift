@@ -11,6 +11,27 @@ final class ClickThroughView: NSHostingView<PanelView> {
 
 final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
+    /// nur, solange es etwas einzutippen gibt; sonst behält Lightroom die Tastatur
+    override var canBecomeKey: Bool { typing() }
+    var typing: () -> Bool = { false }
+
+    /// Tastatur an Lightroom zurückgeben: geht nur über kurzes Ausblenden
+    func giveBackKeyboard() {
+        guard isKeyWindow else { return }
+        makeFirstResponder(nil)
+        orderOut(nil)
+        orderFrontRegardless()
+    }
+
+    /// ohne Menüleiste gäbe es im Textfeld kein Kopieren und Einsetzen
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let actions = ["x": #selector(NSText.cut(_:)), "c": #selector(NSText.copy(_:)), "v": #selector(NSText.paste(_:)), "a": #selector(NSText.selectAll(_:))]
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+           let action = actions[event.charactersIgnoringModifiers ?? ""], let text = firstResponder as? NSText {
+            return text.tryToPerform(action, with: nil)
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 
     /// Mauszeiger auf dem Bildschirm, für Tests austauschbar
     var mouse: () -> NSPoint = { NSEvent.mouseLocation }
@@ -21,7 +42,9 @@ final class FloatingPanel: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         switch event.type {
         case .leftMouseDown:
-            grab = (mouse(), frame.origin)
+            // im Textfeld markiert Ziehen den Text
+            let hit = contentView?.hitTest(event.locationInWindow)
+            grab = hit is NSText || hit is NSTextField ? nil : (mouse(), frame.origin)
             dragging = false
         case .leftMouseDragged:
             if let grab {

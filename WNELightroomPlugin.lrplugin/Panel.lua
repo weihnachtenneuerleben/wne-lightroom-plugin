@@ -14,10 +14,12 @@ local LrDate = import 'LrDate'
 local LrDialogs = import 'LrDialogs'
 local LrFileUtils = import 'LrFileUtils'
 local LrFunctionContext = import 'LrFunctionContext'
+local LrHttp = import 'LrHttp'
 local LrPathUtils = import 'LrPathUtils'
 local LrPrefs = import 'LrPrefs'
 local LrTasks = import 'LrTasks'
 
+local ExifTool = require 'ExifTool'
 local Export = require 'Export'
 local Files = require 'Files'
 local IsoPhotos = require 'IsoPhotos'
@@ -28,6 +30,7 @@ local Report = require 'Report'
 local Source = require 'Source'
 local Stories = require 'Stories'
 local Sync = require 'Sync'
+local Update = require 'Update'
 
 local Panel = {
 	APP = LrPathUtils.child(_PLUGIN.path, 'WNE Leiste.app'),
@@ -49,12 +52,14 @@ function Panel.folder()
 	return Files.join(Files.appData(), { 'Adobe', 'Lightroom', 'WNE Lightroom Plugin', 'Leiste' })
 end
 
-local NUMBER = { change = true, fresh = true, total = true, noStory = true }
+local NUMBER = { change = true, fresh = true, total = true, noStory = true, pending = true }
 
 --- Stand als Text für die Leiste
 function Panel.encode(s)
 	local lines = {}
-	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'export', 'busy', 'hidden' } do
+	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'export',
+		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction',
+		'busy', 'hidden' } do
 		local v = s[k]
 		if v == true then v = 1 elseif not v then v = NUMBER[k] and 0 or '' end
 		lines[#lines + 1] = k .. '=' .. tostring(v):gsub('[\r\n]+', ' ')
@@ -72,7 +77,7 @@ function Panel.encode(s)
 	return table.concat(lines, '\n') .. '\n'
 end
 
---- Befehlsdatei lesen: Kennung, Befehl, evtl. Angabe (Name der Story); nil, wenn keiner da oder halb geschrieben
+--- Befehlsdatei lesen: Kennung, Befehl, evtl. Angabe (Story oder Name); nil, wenn keiner da oder halb geschrieben
 function Panel.decode(text)
 	if not text then return nil end
 	local id, name = text:match('^([%w%-]+)\n(%a+)\nEND\n$')
@@ -106,21 +111,45 @@ local function loop()
 		publish()
 	end
 
-	-- Regeln und Stand der Presets laden
-	local function load()
-		local pkg = Source.recent()
+	-- Presets: Stand für die Zeile unten und die eigene Ansicht der Leiste
+	local pkg, plugin
+	local prefs = LrPrefs.prefsForPlugin()
+	local function fileName() return PresetLogic.fileName(prefs.firstName, prefs.lastName) end
+	local function showPresets(out, applied)
+		local missing = not PresetLogic.nameComplete(prefs.firstName, prefs.lastName)
+		state.presetIcon, state.presetText = Report.presets(out, missing)
+		local _, head, sub = Report.headline(out, applied, missing)
+		local problems = Report.problems(out)
+		if not ExifTool.available() then problems[#problems + 1] = 'Datumsstichwort nicht verfügbar, bitte das Plugin neu installieren' end
+		state.presetHead, state.presetSub, state.presetNote = head, sub, table.concat(problems, ' · ')
+		state.pending, state.nameMissing = Report.pending(out), missing
+		state.firstName, state.lastName, state.fileName = prefs.firstName, prefs.lastName, fileName()
+		state.source = Report.source(pkg)
+		publish()
+	end
+	local function showPlugin(res)
+		plugin = res
+		state.pluginNote = res.newer and 'Plugin ' .. res.newer .. ' verfügbar' or ''
+		state.pluginAction = res.newer and (Update.canInstallHere() and 'Installieren' or 'Herunterladen') or ''
+		state.version = res.installed
+		publish()
+	end
+
+	-- Regeln und Stand der Presets laden; now: sofort bei GitHub nachsehen
+	local function load(now)
+		pkg = now and Source.load() or Source.recent()
 		local err
 		cfg, err = IsoRules.parse(Source.isoRules(pkg))
 		if not cfg then show('error', 'ISO-Regeln fehlen oder sind fehlerhaft', tostring(err)) end
 		look = pkg and Look.parse(Files.readAll(Files.childPath(pkg.base, Look.FILE)))
 		if pkg then
-			local prefs = LrPrefs.prefsForPlugin()
-			local out = Sync.run(false, PresetLogic.fileName(prefs.firstName, prefs.lastName), pkg)
-			state.presetIcon, state.presetText = Report.presets(out, not PresetLogic.nameComplete(prefs.firstName, prefs.lastName))
+			showPresets(Sync.run(false, fileName(), pkg), false)
 		else
 			state.presetIcon, state.presetText = 'error', 'Kein Preset-Paket'
+			state.presetHead, state.presetSub, state.pending = 'Kein Preset-Paket', 'Bitte Internetverbindung prüfen.', 0
+			publish()
 		end
-		publish()
+		showPlugin(Update.check(now == true))
 	end
 
 	-- ausgewählte Fotos; ohne Auswahl leer statt ganzer Filmstreifen
@@ -278,12 +307,11 @@ local function loop()
 
 	local dirty, tagsDirty = true, true
 	-- Fenster des Plugins öffnen; solange ist die Leiste ausgeblendet
-	local function window(module, after)
+	local function window(module)
 		state.hidden = true
 		publish()
 		require(module).open(function()
 			state.hidden = false
-			if after then after() end
 			dirty = true
 		end)
 	end
@@ -335,9 +363,8 @@ local function loop()
 		end
 		local settings, err = Export.settings()
 		if not settings then
-			-- im Fenster lassen sich Name und Presets gleich nachholen
 			LrDialogs.showBezel(err == 'name' and 'Bitte zuerst deinen Namen eintragen' or err)
-			return commands.presets()
+			return 'tags'
 		end
 		state.export = 'Export startet …'
 		LrFunctionContext.postAsyncTaskWithContext('WNELightroomPluginExport', function(context)
@@ -351,7 +378,34 @@ local function loop()
 		-- ohne Auswahl nähme das Fenster den ganzen Filmstreifen
 		if catalog:getTargetPhoto() then window('IsoWindow') end
 	end
-	function commands.presets() window('SyncWindow', function() reload = true end) end
+	-- Name merken und alles installieren, was fehlt oder veraltet ist.
+	-- Angabe: Vorname, Tabulator, Nachname
+	function commands.install(names)
+		local first, last = tostring(names or ''):match('^%s*(.-)%s*\t%s*(.-)%s*$')
+		if not pkg or not PresetLogic.nameComplete(first, last) then
+			LrDialogs.showBezel(pkg and 'Bitte Vor- und Nachnamen eintragen' or 'Kein Preset-Paket')
+			return 'tags'
+		end
+		prefs.firstName, prefs.lastName = first, last
+		showPresets(Sync.run(true, fileName(), pkg), true)
+		return 'tags'
+	end
+	function commands.refresh() load(true) end
+	function commands.update()
+		if not plugin or not plugin.newer then return 'tags' end
+		if not Update.canInstallHere() then
+			LrHttp.openUrlInBrowser(Update.page(plugin.tag))
+			return 'tags'
+		end
+		-- Lightroom fragt nach; solange ist die Leiste ausgeblendet
+		state.hidden = true
+		publish()
+		local ok, done = LrTasks.pcall(Update.install, plugin.tag)
+		state.hidden = false
+		if not ok then error(done, 0) end
+		if done then state.pluginNote, state.pluginAction = 'Bitte Lightroom neu starten', '' end
+		return 'tags'
+	end
 
 	state.busy = false
 	show('wait', 'Lade Regeln …', '')

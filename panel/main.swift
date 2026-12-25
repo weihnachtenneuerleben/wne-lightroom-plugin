@@ -1,7 +1,8 @@
 // main.swift
 // Schwebende Leiste über Lightroom. Wird vom Plugin gestartet:
 //   WNE Leiste <Austauschordner> [Bundle-ID, für Tests]
-// Bleibt über Lightroom, nimmt ihm nie die Tastatur weg, verschwindet, solange
+// Bleibt über Lightroom, nimmt ihm die Tastatur nur weg, solange jemand seinen
+// Namen eintippt, verschwindet, solange
 // ein anderes Programm vorne ist, und beendet sich mit Lightroom.
 // Braucht keine Freigabe für Bedienungshilfen oder Bildschirmaufnahme.
 import AppKit
@@ -36,6 +37,12 @@ final class App: NSObject, NSApplicationDelegate {
             self.model.waiting = true
             self.waitingSince = Date()
         }
+        model.save = { [weak self] first, last in
+            guard let self, self.bridge.send(.install, first + "\t" + last) else { return }
+            self.model.waiting = true
+            self.waitingSince = Date()
+        }
+        model.release = { [weak self] in self?.panel.giveBackKeyboard() }
         model.close = { [weak self] in
             self?.bridge.send(.close)
             NSApp.terminate(nil)
@@ -62,6 +69,7 @@ final class App: NSObject, NSApplicationDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
+        panel.typing = { [weak self] in self?.model.presets ?? false }
         panel.moved = { [weak self] in self?.remember() }
         if !panel.setFrameUsingName(App.place) || !onScreen() { placeDefault() }
         setAnchor()

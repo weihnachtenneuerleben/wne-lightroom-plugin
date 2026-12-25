@@ -11,11 +11,41 @@ final class PanelModel: ObservableObject {
     @Published var compact = false
     /// aufgeklappter Bereich der Stories
     @Published var group: String?
+    /// Ansicht „Presets“ statt der Fotos
+    @Published var presets = false
+    @Published var first = ""
+    @Published var last = ""
+    /// Name merken und Presets installieren
+    var save: (String, String) -> Void = { _, _ in }
+    /// Tastatur an Lightroom zurückgeben
+    var release: () -> Void = {}
     var toggle: () -> Void = {}
     var send: (Command) -> Void = { _ in }
     /// Story für die Auswahl an- oder ausschalten
     var assign: (String) -> Void = { _ in }
     var close: () -> Void = {}
+
+    var idle: Bool { !state.busy && !stale && !waiting }
+
+    private func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var nameChanged: Bool { trim(first) != state.firstName || trim(last) != state.lastName }
+    var canInstall: Bool { idle && !trim(first).isEmpty && !trim(last).isEmpty && (state.pending > 0 || nameChanged) }
+
+    func openPresets() {
+        first = state.firstName
+        last = state.lastName
+        presets = true
+        if compact { toggle() }
+    }
+    func closePresets() {
+        presets = false
+        release()
+    }
+    func install() {
+        guard canInstall else { return }
+        save(trim(first), trim(last))
+        release()
+    }
 
     var canApply: Bool { state.change > 0 && !state.busy && !stale && !waiting }
 
@@ -183,7 +213,7 @@ struct PanelView: View {
 
     var body: some View {
         Group {
-            if model.compact { small } else { full }
+            if model.compact { small } else if model.presets { presetPage } else { full }
         }
         .background(RoundedRectangle(cornerRadius: 12).fill(night.opacity(0.97)))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.14), lineWidth: 1))
@@ -236,7 +266,7 @@ struct PanelView: View {
                 .help(lookHelp).accessibilityLabel("farbe und Rauschreduzierung anwenden")
             }
             if !model.stale && (s.presetIcon == "warn" || s.presetIcon == "error") {
-                Button { model.send(.presets) } label: {
+                Button { model.openPresets() } label: {
                     Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
                         .frame(width: 20, height: 20).contentShape(Rectangle())
                 }
@@ -274,7 +304,8 @@ struct PanelView: View {
                 }
                 .disabled(!model.canAssign)
                 .opacity(s.total > 0 && !model.stale ? 1 : 0.4)
-                Button { model.send(.export) } label: {
+                // ohne Namen im Dateinamen kein Export: gleich dorthin, wo er fehlt
+                Button { if s.nameMissing { model.openPresets() } else { model.send(.export) } } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")
                         Text(exportText).lineLimit(1)
@@ -290,17 +321,100 @@ struct PanelView: View {
         }
     }
 
+    private var header: some View {
+        HStack(spacing: 4) {
+            Brand()
+            Spacer()
+            IconButton(icon: "chevron.up", label: "Leiste einklappen", action: { if model.presets { model.closePresets() }; model.toggle() })
+            IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
+        }
+    }
+
+    private func field(_ label: String, _ text: Binding<String>) -> some View {
+        TextField(label, text: text)
+            .textFieldStyle(.plain).font(.system(size: 12)).foregroundColor(.white)
+            .padding(.horizontal, 8).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.18), lineWidth: 1))
+            .onSubmit { model.install() }
+            .accessibilityLabel(label)
+    }
+
+    private var installText: String {
+        let s = model.state
+        if s.busy || model.waiting { return "Moment …" }
+        if s.pending > 0 { return s.pending == 1 ? "1 Preset installieren" : "\(s.pending) Presets installieren" }
+        return model.nameChanged ? "Name übernehmen" : "Installieren"
+    }
+
+    /// Presets und Name, früher ein eigenes Fenster
+    private var presetPage: some View {
+        let s = model.state
+        let icon = symbol(model.stale ? "wait" : s.presetIcon)
+        return VStack(alignment: .leading, spacing: 10) {
+            header
+            Button(action: model.closePresets) {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold))
+                    Text("Zurück zu den Fotos").font(.system(size: 12))
+                }
+                .foregroundColor(.white.opacity(0.7)).frame(height: 20).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: icon.0).foregroundColor(icon.1).font(.system(size: 15))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.stale ? "Lightroom antwortet nicht" : s.presetHead.isEmpty ? s.presetText : s.presetHead)
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(s.presetSub).font(.system(size: 11)).foregroundColor(.white.opacity(0.6))
+                        .lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !s.presetNote.isEmpty {
+                Text(s.presetNote).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(5).help(s.presetNote)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    field("Vorname", $model.first)
+                    field("Nachname", $model.last)
+                }
+                Text(s.fileName.isEmpty || model.nameChanged ? "Kommt in jeden exportierten Dateinamen" : "Im Dateinamen: \(s.fileName)")
+                    .font(.system(size: 11)).foregroundColor(.white.opacity(0.6)).lineLimit(1)
+            }
+            HStack(spacing: 8) {
+                Button(installText, action: model.install)
+                    .buttonStyle(PillStyle(primary: true)).disabled(!model.canInstall)
+                    .help("Eigene Presets bleiben unberührt, ersetzte WNE-Presets werden gesichert")
+                Button("Neu prüfen") { model.send(.refresh) }
+                    .buttonStyle(PillStyle()).disabled(!model.idle)
+                    .help("Sieht sofort auf GitHub nach neuen Presets")
+            }
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            if !s.pluginNote.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.down.circle.fill").foregroundColor(gold).font(.system(size: 12))
+                    Text(s.pluginNote).font(.system(size: 11)).foregroundColor(.white.opacity(0.9)).lineLimit(2)
+                    Spacer()
+                    if !s.pluginAction.isEmpty {
+                        Button(s.pluginAction) { model.send(.update) }.buttonStyle(PillStyle()).disabled(!model.idle)
+                    }
+                }
+                .frame(height: 28)
+            }
+            Text([s.source, s.version.isEmpty ? "" : "Plugin \(s.version)"].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.system(size: 10)).foregroundColor(.white.opacity(0.45)).lineLimit(2)
+        }
+        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 14)
+        .frame(width: 290)
+    }
+
     private var full: some View {
         let s = model.state
         let main = symbol(model.stale ? "wait" : s.icon)
         let preset = symbol(model.stale ? "wait" : s.presetIcon)
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 4) {
-                Brand()
-                Spacer()
-                IconButton(icon: "chevron.up", label: "Leiste einklappen", action: model.toggle)
-                IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
-            }
+            header
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: main.0).foregroundColor(main.1).font(.system(size: 15))
                 VStack(alignment: .leading, spacing: 3) {
@@ -338,9 +452,12 @@ struct PanelView: View {
                 Image(systemName: preset.0).foregroundColor(preset.1).font(.system(size: 12))
                 Text(s.presetText).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
                 Spacer()
-                Button("Presets …") { model.send(.presets) }
-                    .buttonStyle(PillStyle())
-                    .disabled(model.stale || s.busy || model.waiting)
+                Button { model.openPresets() } label: {
+                    Image(systemName: "gearshape.fill").font(.system(size: 14)).foregroundColor(.white.opacity(0.75))
+                        .frame(width: 28, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(model.stale).opacity(model.stale ? 0.4 : 1)
+                .help("Name, Presets und Updates").accessibilityLabel("Name, Presets und Updates")
             }
             .frame(height: 28)
         }
