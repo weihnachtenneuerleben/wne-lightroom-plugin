@@ -33,8 +33,12 @@ final class FloatingPanel: NSPanel {
         returning = false
     }
 
+    /// nimmt beim Auswählen des Tastenkürzels jede Taste entgegen
+    var record: (NSEvent) -> Bool = { _ in false }
+
     /// ohne Menüleiste gäbe es im Textfeld kein Kopieren und Einsetzen
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown && record(event) { return true }
         let actions = ["x": #selector(NSText.cut(_:)), "c": #selector(NSText.copy(_:)), "v": #selector(NSText.paste(_:)), "a": #selector(NSText.selectAll(_:))]
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
            let action = actions[event.charactersIgnoringModifiers ?? ""], let text = firstResponder as? NSText {
@@ -51,6 +55,8 @@ final class FloatingPanel: NSPanel {
 
     override func sendEvent(_ event: NSEvent) {
         switch event.type {
+        case .keyDown:
+            if record(event) { return }
         case .leftMouseDown:
             // im Textfeld markiert Ziehen den Text
             let hit = contentView?.hitTest(event.locationInWindow)

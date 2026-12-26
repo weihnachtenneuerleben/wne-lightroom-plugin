@@ -24,7 +24,7 @@ Alles liegt unter **Datei > Plug-in-Extras**.
 
 ![Exportierter Dateiname aus Datum, Uhrzeit, deinem Namen und Originalname, dazu das Datum als Stichwort](bilder/export.svg)
 
-**Leiste einblenden** (nur Mac, noch in Erprobung): Eine kleine Leiste bleibt über Lightroom und passt mit einem Klick die Rauschreduzierung an, weist Stories zu und exportiert. Die mitgelieferten Stories sind erfundene Beispiele.
+**Leiste einblenden** (nur Mac, noch in Erprobung): Eine kleine Leiste bleibt über Lightroom und passt mit einem Klick die Rauschreduzierung an, weist Stories zu und exportiert. **⌃W** blendet sie aus und wieder ein, das Kürzel änderst du in ihren Einstellungen. Die mitgelieferten Stories sind erfundene Beispiele.
 
 Beim ersten Mal blockiert macOS die Leiste, weil sie nicht von Apple geprüft ist. So gibst du sie einmalig frei:
 

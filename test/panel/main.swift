@@ -1,6 +1,7 @@
 // Prüft den Austausch (Bridge.swift) und zeichnet die Leiste in Bilder:
 //   sh test/panel_test.sh [Ordner für die Bilder]
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 var count = 0
@@ -248,6 +249,62 @@ model.closePresets()
 next.sub = "anders"
 model.show(next)
 check(!model.presets, "und nur einmal je Aufruf")
+
+// Tastenkürzel wählen: Klick aufs Feld, dann Tasten
+var kept: [String] = []
+model.keep = { kept.append($0?.text ?? "keins") }
+model.grabKeys = { panel.makeKey() }
+panel.record = { e in model.press(Shortcut.input(code: e.keyCode, flags: e.modifierFlags, key: e.charactersIgnoringModifiers ?? "")) }
+func press(_ key: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) {
+    let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: panel.windowNumber, context: nil,
+                             characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!
+    if !panel.performKeyEquivalent(with: e) { panel.sendEvent(e) }
+}
+model.openPresets()
+model.record()
+settle()
+check(model.recording && panel.isKeyWindow, "Auswahl des Kürzels hat die Tastatur")
+press("l", 37)
+check(model.recording && model.refused.contains("Control"), "ohne Control abgelehnt")
+press("h", 4, .control)
+check(model.recording && model.refused == "⌃H ist schon vergeben", "Kürzel von Lightroom abgelehnt: \(model.refused)")
+press("l", 37, [.control, .option])
+settle()
+check(!model.recording && model.shortcut?.text == "⌃⌥L" && kept == ["⌃⌥L"], "Kürzel gewählt: \(kept)")
+check(!panel.isKeyWindow && panel.isVisible, "danach hat Lightroom die Tastatur wieder")
+model.record(); press("\u{1b}", 53)
+check(!model.recording && model.shortcut?.text == "⌃⌥L", "esc lässt es, wie es ist")
+model.record(); press("\u{7f}", 51)
+check(!model.recording && model.shortcut == nil && kept.last == "keins", "Löschtaste entfernt es")
+check(!model.press(.cancel), "sonst gehören Tasten nicht hierher")
+model.shortcut = .standard
+model.closePresets()
+check(Shortcut.load(nil) == .standard && Shortcut.load("") == nil, "Vorgabe und kein Kürzel")
+check(Shortcut.input(code: 15, flags: [.command, .control, .capsLock], key: "r") == .refuse("⌃⌘R ist schon vergeben"), "weitere Kürzel von Lightroom")
+let odd = Shortcut(code: 10, flags: [.control, .shift], key: "|")
+check(Shortcut.load(odd.stored) == odd, "Kürzel gespeichert und gelesen")
+check(Shortcut.input(code: 18, flags: [.control, .command], key: "1") == .refuse("⌃⌘1 ist schon vergeben"), "Bedienfelder von Lightroom")
+check(Shortcut.input(code: 126, flags: .control, key: "\u{F700}") != .use(Shortcut(code: 126, flags: .control, key: "\u{F700}")), "Pfeiltasten gehen nicht")
+
+// Kürzel gedrückt: das System meldet es, ohne dass die Leiste vorne ist
+let hot = HotKey()
+var hits = 0
+hot.action = { hits += 1 }
+hot.set(.standard)
+var pressed: EventRef?
+CreateEvent(nil, OSType(kEventClassKeyboard), UInt32(kEventHotKeyPressed), 0, 0, &pressed)
+SendEventToEventTarget(pressed, GetApplicationEventTarget())
+check(hits == 1 && hot.current == .standard, "Kürzel löst aus")
+hot.set(nil)
+check(hot.current == nil, "Kürzel abgemeldet")
+model.away = true
+next.sub = "wieder anders"
+model.show(next)
+check(model.away, "ausgeblendet bleibt ausgeblendet")
+next.page = "2"
+model.show(next)
+check(!model.away && model.presets, "Menü „Einstellungen“ holt sie zurück")
+model.closePresets()
 let arrow = at(290 - 14 - 20 - 4 - 20 - 4 - 11, 20)
 sent = []
 event(.leftMouseDown, arrow); event(.leftMouseUp, arrow)
@@ -286,13 +343,14 @@ for (x, y) in [(10.0, 850.0), (1360, 850), (1360, 10), (10, 10), (685, 850)] {
 }
 
 if CommandLine.arguments.count > 1 {
-    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false, group: String? = nil, presets: Bool = false) {
+    func draw(_ name: String, _ t: String, stale: Bool = false, compact: Bool = false, group: String? = nil, presets: Bool = false, recording: Bool = false) {
         let m = PanelModel()
         m.state = PanelState(text: t)!
         m.stale = stale
         m.compact = compact
         m.group = group
         if presets { m.openPresets() }
+        m.recording = recording
         let v = NSHostingView(rootView: PanelView(model: m))
         v.frame = NSRect(origin: .zero, size: v.fittingSize)
         let w = NSWindow(contentRect: v.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -309,6 +367,7 @@ if CommandLine.arguments.count > 1 {
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
     let pkg = "source=Paket 2026.12.6 von GitHub\nversion=0.18.0\n"
     draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=WNE/WNE Social Media\npreset=WNE/WNE Social Media\npreset=WNE/WNE raw\nstartCheck=1\n" + pkg + "END", presets: true)
+    draw("28-kuerzel", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=WNE/WNE Social Media\npreset=WNE/WNE Social Media\npreset=WNE/WNE raw\nstartCheck=1\n" + pkg + "END", presets: true, recording: true)
     draw("21-presets-neu", "presetIcon=warn\npresetHead=Bitte deinen Namen eintragen\npresetSub=Er kommt in jeden exportierten Dateinamen.\npending=5\nnameMissing=1\n" + pkg + "END", presets: true)
     draw("22-presets-alles", "presetIcon=warn\npresetHead=2 Presets fehlen oder sind veraltet\npresetSub=Mit „Installieren“ bringst du alles auf den Stand des Pakets.\npending=2\npresetNote=WNE raw: Fehler – Sicherung fehlgeschlagen: kein Platz\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=WNE/WNE Social Media\npreset=WNE/WNE Social Media\npreset=WNE/WNE raw\npluginNote=Plugin 0.19.0 verfügbar\npluginAction=Installieren\n" + pkg + "END", presets: true)
     draw("26-preset-fehlt", "presetIcon=ok\npresetHead=Alles aktuell\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=User Presets/Mein Web\npreset=WNE/WNE raw\n" + pkg + "END", presets: true)
