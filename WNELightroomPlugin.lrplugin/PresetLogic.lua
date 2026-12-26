@@ -153,16 +153,24 @@ end
 
 --- Export-Preset als Einstellungen für einen Export ohne Dialog:
 --- { values, date = mit Datumsstichwort, reveal = Ordner danach zeigen },
---- oder nil und Grund ('name': Platzhalter statt eigenem Namen)
-function PresetLogic.exportSettings(text)
+--- oder nil und Grund ('name': Platzhalter statt eigenem Namen).
+--- own: kein WNE-Preset, der Name im Dateinamen ist dann keine Pflicht
+function PresetLogic.exportSettings(text, own)
 	local start = type(text) == 'string' and text:match('^%s*s%s*=%s*(){')
 	local ok, preset = pcall(readValue, text, start or nil)
 	if not start or not ok or type(preset.value) ~= 'table' then return nil, 'Das Export-Preset ist unlesbar' end
 	local v = preset.value
-	if v.tokenCustomString == nil or v.tokenCustomString == '' or v.tokenCustomString == 'VornameNachname' then return nil, 'name' end
+	local name = v.tokenCustomString or ''
+	if name == 'VornameNachname' or name == '' and not own then return nil, 'name' end
+	-- nur, was ohne Dialog vollständig geht: Dateien auf die Festplatte, fester
+	-- Ordner, keine Aktionen anderer Zusatzmodule
+	if v.exportServiceProvider and v.exportServiceProvider ~= 'com.adobe.ag.export.file' or v.export_destinationType == 'chooseLater' then
+		return nil, 'Das Export-Preset braucht den Export-Dialog'
+	end
 	local out = { values = {}, date = false, reveal = v.export_postProcessing == 'revealInFinder' }
 	for _, f in ipairs(v.exportFilters or {}) do
-		if tostring(f.id):match('%.datumsstichwort$') then out.date = true end
+		if not tostring(f.id):match('%.datumsstichwort$') then return nil, 'Das Export-Preset braucht den Export-Dialog' end
+		out.date = true
 	end
 	-- im SDK heißen die Einstellungen von Lightroom wie im Preset, mit LR_ davor
 	for k, x in pairs(v) do out.values['LR_' .. k] = x end

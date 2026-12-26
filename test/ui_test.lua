@@ -539,6 +539,7 @@ local ok, err = pcall(function()
 	local ExifTool = require 'ExifTool'
 	local addDate = ExifTool.addDate
 	ExifTool.addDate = function() dated = dated + 1 return true end
+	local function set(what) clicks = clicks + 1 write('befehl.txt', 'ID-' .. clicks .. '\nset\n' .. what .. '\nEND\n') end
 	midExport = function(i) if i == 3 then during = i end end
 	revealed, dialogs, failing, exported = 0, {}, nil, nil
 	play {
@@ -573,6 +574,35 @@ local ok, err = pcall(function()
 		function()
 			eq(exported, nil, 'Export: ohne Namen kein Export')
 			eq(said('zuerst deinen Namen'), true, 'Export: Name verlangt')
+			-- anderes Preset wählen, auch ein eigenes ohne Namen
+			eq(shows('exportPreset=WNE/WNE Social Media\n') and shows('preset=WNE/WNE raw\n'), true, 'Export: Auswahl angezeigt')
+			local folder = ADOBE .. '/Lightroom/Export Presets/User Presets'
+			os.execute('mkdir -p ' .. q(folder))
+			local text = read(SOCIAL):gsub('VornameNachname', '')
+			local h = io.open(folder .. '/Mein Web.lrtemplate', 'wb') h:write(text) h:close()
+			h = io.open(folder .. '/Per Mail.lrtemplate', 'wb') h:write((text:gsub('com.adobe.ag.export.file', 'com.adobe.ag.export.email'))) h:close()
+			set('exportPreset=User Presets/Mein Web')
+		end,
+		function()
+			eq(prefs.exportPreset, 'User Presets/Mein Web', 'Export: Wahl gemerkt')
+			eq(shows('exportPreset=User Presets/Mein Web\n') and shows('preset=User Presets/Mein Web\n'), true, 'Export: Wahl angezeigt')
+			eq(shows('Per Mail'), false, 'Export: Mail-Preset nicht wählbar')
+			set('exportPreset=User Presets/Per Mail')
+		end,
+		function()
+			eq(prefs.exportPreset, 'User Presets/Mein Web', 'Export: nur Wählbares übernommen')
+			click('export')
+		end,
+		function()
+			eq(exported ~= nil and #exported.photosToExport, 8, 'Export: mit eigenem Preset')
+			exported = nil
+			os.remove(ADOBE .. '/Lightroom/Export Presets/User Presets/Mein Web.lrtemplate')
+			click('export')
+		end,
+		function()
+			eq(exported, nil, 'Export: kein stiller Ersatz für ein gelöschtes Preset')
+			eq(said('Mein Web ist nicht installiert'), true, 'Export: Grund genannt')
+			prefs.exportPreset = nil
 		end,
 	}
 	-- Presets und Name in der Leiste, ohne Fenster

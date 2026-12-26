@@ -60,12 +60,13 @@ local NUMBER = { change = true, fresh = true, total = true, noStory = true, pend
 function Panel.encode(s)
 	local lines = {}
 	for _, k in ipairs { 'icon', 'head', 'sub', 'change', 'fresh', 'presetIcon', 'presetText', 'total', 'noStory', 'storyNote', 'examples', 'export',
-		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction', 'startCheck', 'panelAtStart', 'page',
+		'presetHead', 'presetSub', 'presetNote', 'pending', 'nameMissing', 'firstName', 'lastName', 'fileName', 'source', 'version', 'pluginNote', 'pluginAction', 'startCheck', 'panelAtStart', 'exportPreset', 'page',
 		'busy', 'hidden' } do
 		local v = s[k]
 		if v == true then v = 1 elseif not v then v = NUMBER[k] and 0 or '' end
 		lines[#lines + 1] = k .. '=' .. tostring(v):gsub('[\r\n]+', ' ')
 	end
+	for _, id in ipairs(s.exportPresets or {}) do lines[#lines + 1] = 'preset=' .. id end
 	-- je Story: Anzahl der ausgewählten Fotos, Name
 	local group = ''
 	for _, story in ipairs(s.stories or {}) do
@@ -116,12 +117,14 @@ local function loop()
 	-- Presets: Stand für die Zeile unten und die eigene Ansicht der Leiste
 	local pkg, plugin
 	local prefs = LrPrefs.prefsForPlugin()
+	local function exportPreset() return prefs.exportPreset or Export.DEFAULT end
 	local function fileName() return PresetLogic.fileName(prefs.firstName, prefs.lastName) end
 	-- Name und Schalter, auch ohne Paket
 	local function showSettings()
 		state.nameMissing = not PresetLogic.nameComplete(prefs.firstName, prefs.lastName)
 		state.firstName, state.lastName, state.fileName = prefs.firstName, prefs.lastName, fileName()
 		state.startCheck, state.panelAtStart = prefs.startCheck ~= false, prefs.panelAtStart == true
+		state.exportPreset, state.exportPresets = exportPreset(), Export.list()
 	end
 	-- der Hinweis bleibt stehen, bis Lightroom neu gestartet ist
 	local function showRestart(installed)
@@ -378,7 +381,7 @@ local function loop()
 			LrDialogs.showBezel('Nicht exportiert, ' .. (none == 1 and '1 Foto' or none .. ' Fotos') .. ' ohne Story')
 			return 'tags'
 		end
-		local settings, err = Export.settings()
+		local settings, err = Export.settings(exportPreset())
 		if not settings then
 			LrDialogs.showBezel(err == 'name' and 'Bitte zuerst deinen Namen eintragen' or err)
 			return 'tags'
@@ -427,8 +430,12 @@ local function loop()
 		end
 		return 'tags'
 	end
-	-- Schalter der Einstellungen, z. B. "startCheck=0"
+	-- Schalter der Einstellungen, z. B. "startCheck=0", oder "exportPreset=WNE/WNE raw"
 	function commands.set(what)
+		local id = tostring(what or ''):match('^exportPreset=(.+)$')
+		for _, known in ipairs(id and Export.list() or {}) do
+			if known == id then prefs.exportPreset = id end
+		end
 		local key, value = tostring(what or ''):match('^(%a+)=([01])$')
 		if key == 'startCheck' or key == 'panelAtStart' then prefs[key] = value == '1' end
 		showSettings()
@@ -475,7 +482,11 @@ local function loop()
 				reload = false
 				load()
 			end
-			if (round - 1) % SWEEP == 0 then loadStories() end
+			if (round - 1) % SWEEP == 0 then
+				loadStories()
+				-- in Lightroom angelegt oder gelöscht
+				state.exportPresets = Export.list()
+			end
 			-- im Zusatzmodul-Manager geändert: Name steckt in den Export-Presets
 			if round % SWEEP == 0 and fileName() ~= state.fileName then reload = true end
 			local t = LrDate.currentTime()

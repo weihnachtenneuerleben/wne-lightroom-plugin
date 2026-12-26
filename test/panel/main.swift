@@ -123,6 +123,11 @@ check(open.missing == 0, "eingeklappt: während der Prüfung kein Hinweis")
 open.state.icon = "ok"
 open.state.stories = []
 check(open.missing == 0, "ohne Story-Liste kein Hinweis")
+let choice = PanelModel()
+choice.state = PanelState(text: "exportPreset=A/x = y\npreset=WNE/WNE raw\npreset=A/x = y\npreset=A/z\nEND")!
+check(choice.exportName == "x = y" && choice.exportKnown && choice.exportFolders == ["WNE", "A"], "Export-Presets nach Ordnern")
+choice.state.exportPreset = "A/weg"
+check(!choice.exportKnown, "gelöschtes Export-Preset erkannt")
 check(PanelState(text: "examples=1\nEND")!.examples && !withStories.examples, "Beispiele erkannt")
 check(PanelState(text: "group=A\nstory=1|x\ngroup=B\nstory=0|y\nEND")!.stories.map(\.group) == ["A", "B"], "Bereiche gelesen")
 // Story anklicken: zweite von drei, von unten gemessen (Rand, Presets, Linie, Exportieren)
@@ -303,9 +308,11 @@ if CommandLine.arguments.count > 1 {
     draw("11-viele", s + "total=0\n" + (1...12).map { "story=0|Story Nummer \($0)\n" }.joined() + "END")
     draw("13-bereiche", s + "total=24\nnoStory=5\n" + (1...8).map { "Bereich \($0)" }.map { "group=\($0)\nstory=\($0 == "Bereich 5" ? 19 : 0)|\($0) 1\nstory=0|\($0) 2\n" }.joined() + "END", group: "Bereich 5")
     let pkg = "source=Paket 2026.12.6 von GitHub\nversion=0.18.0\n"
-    draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nstartCheck=1\n" + pkg + "END", presets: true)
+    draw("20-presets-ok", "presetIcon=ok\npresetHead=Alles aktuell\npresetSub=Dieser Rechner hat den Stand des Pakets 2026.12.6.\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=WNE/WNE Social Media\npreset=WNE/WNE Social Media\npreset=WNE/WNE raw\nstartCheck=1\n" + pkg + "END", presets: true)
     draw("21-presets-neu", "presetIcon=warn\npresetHead=Bitte deinen Namen eintragen\npresetSub=Er kommt in jeden exportierten Dateinamen.\npending=5\nnameMissing=1\n" + pkg + "END", presets: true)
-    draw("22-presets-alles", "presetIcon=warn\npresetHead=2 Presets fehlen oder sind veraltet\npresetSub=Mit „Installieren“ bringst du alles auf den Stand des Pakets.\npending=2\npresetNote=WNE raw: Fehler – Sicherung fehlgeschlagen: kein Platz\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\npluginNote=Plugin 0.19.0 verfügbar\npluginAction=Installieren\n" + pkg + "END", presets: true)
+    draw("22-presets-alles", "presetIcon=warn\npresetHead=2 Presets fehlen oder sind veraltet\npresetSub=Mit „Installieren“ bringst du alles auf den Stand des Pakets.\npending=2\npresetNote=WNE raw: Fehler – Sicherung fehlgeschlagen: kein Platz\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=WNE/WNE Social Media\npreset=WNE/WNE Social Media\npreset=WNE/WNE raw\npluginNote=Plugin 0.19.0 verfügbar\npluginAction=Installieren\n" + pkg + "END", presets: true)
+    draw("26-preset-fehlt", "presetIcon=ok\npresetHead=Alles aktuell\nfirstName=Erika\nlastName=Mustermann\nfileName=ErikaMustermann\nexportPreset=User Presets/Mein Web\npreset=WNE/WNE raw\n" + pkg + "END", presets: true)
+    draw("27-anderes-preset", s + "firstName=Erika\nlastName=Mustermann\ntotal=8\nexportPreset=WNE/WNE raw\npreset=WNE/WNE raw\nstory=8|Chorprobe\nEND")
     draw("23-neustart", "icon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=warn\npresetText=Bitte Lightroom neu starten\nnameMissing=1\nEND")
     draw("24-update", "firstName=Maximiliane\nlastName=Mustermann-Beispiel\npluginNote=Plugin 0.20.0 verfügbar\npluginAction=Installieren\nicon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\nEND")
     draw("19-bereit", "firstName=Erika\nlastName=Mustermann\nicon=ok\nhead=Rauschreduzierung passt\nsub=8 Fotos ausgewählt\npresetIcon=ok\npresetText=Presets aktuell\ntotal=8\ngroup=Vorbereitung\nstory=0|Baumschmücken\ngroup=Bühne\nstory=8|Chorprobe\nstory=3|Abschlusskonzert\nEND", group: "Bühne")

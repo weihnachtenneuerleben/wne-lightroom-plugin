@@ -49,6 +49,9 @@ struct PanelState: Equatable {
     var pluginAction = ""
     var startCheck = true
     var panelAtStart = false
+    /// Preset hinter dem Export-Knopf und alle wählbaren, als „Ordner/Name“
+    var exportPreset = ""
+    var exportPresets: [String] = []
     /// ändert sich, wenn im Menü „Einstellungen“ gewählt wurde
     var page = ""
     var busy = false
@@ -90,6 +93,8 @@ struct PanelState: Equatable {
             case "pluginAction": pluginAction = value
             case "startCheck": startCheck = value == "1"
             case "panelAtStart": panelAtStart = value == "1"
+            case "exportPreset": exportPreset = value
+            case "preset": exportPresets.append(value)
             case "page": page = value
             case "group": group = value
             case "story":
