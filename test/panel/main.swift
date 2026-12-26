@@ -193,8 +193,11 @@ for (f, word) in zip(names, ["Erika", "Mustermann"]) {
     let r = f.convert(f.bounds, to: nil)
     let p = NSPoint(x: panel.frame.minX + r.midX, y: panel.frame.minY + r.midY)
     let origin = panel.frame.origin
+    // bis macOS 26 wartet das Textfeld im Klick selbst auf das Loslassen
+    NSApp.postEvent(NSEvent.mouseEvent(with: .leftMouseUp, location: NSPoint(x: r.midX, y: r.midY), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 0)!, atStart: false)
     event(.leftMouseDown, p)
-    event(.leftMouseUp, p)
+    if NSApp.nextEvent(matching: .leftMouseUp, until: nil, inMode: .default, dequeue: true) != nil { event(.leftMouseUp, p) }
     check(panel.firstResponder is NSText, "Klick ins Namensfeld")
     (panel.firstResponder as! NSText).insertText(word)
     settle()
