@@ -26,7 +26,13 @@ Alles liegt unter **Datei > Plug-in-Extras**.
 
 **Leiste einblenden** (nur Mac, noch in Erprobung): Eine kleine Leiste bleibt über Lightroom und passt mit einem Klick die Rauschreduzierung an, weist Stories zu und exportiert. Die mitgelieferten Stories sind erfundene Beispiele.
 
-Beim ersten Mal blockiert macOS die Leiste, weil sie nicht von Apple geprüft ist. Einmalig freigeben: **Systemeinstellungen > Datenschutz & Sicherheit > Dennoch öffnen**, dann die Leiste noch einmal einblenden. Ohne Leiste funktioniert alles andere trotzdem.
+Beim ersten Mal blockiert macOS die Leiste, weil sie nicht von Apple geprüft ist. So gibst du sie einmalig frei:
+
+1. In der Warnung auf **Fertig** klicken, nicht auf „In den Papierkorb legen“.
+2. **Systemeinstellungen > Datenschutz & Sicherheit** öffnen und unten bei „WNE Leiste“ auf **Dennoch öffnen** klicken.
+3. Die Leiste in Lightroom noch einmal einblenden.
+
+Ohne Leiste funktioniert alles andere trotzdem.
 
 ## Aktualisieren
 
