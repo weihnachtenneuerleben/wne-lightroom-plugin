@@ -31,7 +31,7 @@ jobs:
       - run: sh test/exiftool_test.sh "$(ls /c/msys64/ucrt64/bin/lua5*.exe | head -1)"
   # Leiste für den Mac testen und bauen
   panel:
-    runs-on: macos-latest
+    runs-on: macos-26-intel # Macs mit Apple-Chip sind bei GitHub oft ausgebucht
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh test/panel_test.sh
