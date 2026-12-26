@@ -65,6 +65,16 @@ final class PanelModel: ObservableObject {
     /// erst, wenn jedes ausgewählte Foto eine Story hat, und nur ein Export gleichzeitig
     var canExport: Bool { canAssign && state.noStory == 0 && state.export.isEmpty }
 
+    /// Name des Export-Presets, und ob es noch da ist
+    var exportName: String { presetName(state.exportPreset) }
+    var exportKnown: Bool { state.exportPresets.contains(state.exportPreset) }
+    func presetName(_ id: String) -> String { id.split(separator: "/").last.map(String.init) ?? "" }
+    /// Ordner in der Reihenfolge des Plugins
+    var exportFolders: [String] {
+        state.exportPresets.reduce(into: []) { let f = folder($1); if !$0.contains(f) { $0.append(f) } }
+    }
+    func folder(_ id: String) -> String { id.split(separator: "/").first.map(String.init) ?? "" }
+
     /// ausgewählte Fotos ohne Story, für die eingeklappte Leiste; 0, solange geprüft wird
     var missing: Int {
         let known = state.icon == "ok" || state.icon == "warn" || state.icon == "none"
@@ -325,7 +335,12 @@ struct PanelView: View {
                 }
                 .buttonStyle(PillStyle())
                 .disabled(!model.canExport)
-                .help(s.noStory > 0 ? "Erst jedem ausgewählten Foto eine Story zuweisen" : "Exportiert die ausgewählten Fotos mit dem Preset WNE Social Media")
+                .help(s.noStory > 0 ? "Erst jedem ausgewählten Foto eine Story zuweisen" : "Exportiert die ausgewählten Fotos mit dem Preset \(model.exportName)")
+                // nur nennen, wenn es nicht das übliche ist
+                if s.exportPreset != "" && s.exportPreset != "WNE/WNE Social Media" {
+                    Text("mit \(model.exportName)").font(.system(size: 11)).foregroundColor(.white.opacity(0.6)).lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                }
             } else {
                 Text(s.storyNote).font(.system(size: 11)).foregroundColor(.white.opacity(0.8)).lineLimit(2)
             }
@@ -367,6 +382,43 @@ struct PanelView: View {
         }
         .buttonStyle(.plain).disabled(!model.idle)
         .accessibilityLabel(label + (on ? ", an" : ", aus"))
+    }
+
+    /// welches Preset der Export-Knopf nimmt
+    private var exportChoice: some View {
+        let s = model.state
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Export-Knopf").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+            Menu {
+                ForEach(model.exportFolders, id: \.self) { folder in
+                    Section(folder == "User Presets" ? "Benutzervorgaben" : folder) {
+                        ForEach(s.exportPresets.filter { model.folder($0) == folder }, id: \.self) { id in
+                            Button { model.set("exportPreset=" + id) } label: {
+                                if id == s.exportPreset { Label(model.presetName(id), systemImage: "checkmark") } else { Text(model.presetName(id)) }
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(model.exportName).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundColor(.white.opacity(0.5))
+                }
+                .font(.system(size: 12)).foregroundColor(.white.opacity(0.9))
+                .padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.18), lineWidth: 1))
+            .disabled(!model.idle || s.exportPresets.isEmpty)
+            .help("Mit diesem Preset exportiert der Knopf unter den Stories")
+            .accessibilityLabel("Export-Preset: " + model.exportName)
+            if !model.exportKnown {
+                Text(model.folder(s.exportPreset) == "WNE" ? "Noch nicht installiert" : "Nicht gefunden, bitte ein anderes wählen").font(.system(size: 11)).foregroundColor(gold)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private var header: some View {
@@ -454,6 +506,10 @@ struct PanelView: View {
                 Text("Beim Start von Lightroom").font(.system(size: 12, weight: .semibold)).foregroundColor(.white).padding(.bottom, 4)
                 option("Leiste einblenden", "panelAtStart", s.panelAtStart)
                 option("Neue Presets und Versionen melden", "startCheck", s.startCheck)
+            }
+            if !s.exportPreset.isEmpty {
+                Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+                exportChoice
             }
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             if !s.pluginNote.isEmpty {

@@ -1,13 +1,14 @@
 --[[----------------------------------------------------------------------------
 Export.lua
-Fotos mit dem installierten Preset WNE Social Media exportieren, ohne den
-Export-Dialog. Das Preset bleibt die einzige Quelle für Größe, Ordner und
+Fotos mit einem installierten Export-Preset exportieren, ohne den Export-Dialog.
+Welches, steht in den Einstellungen; sonst WNE Social Media. Das Preset bleibt die einzige Quelle für Größe, Ordner und
 Dateinamen. Das Datumsstichwort schreibt der Export selbst: ob Lightroom die
 Nachbearbeitungsaktion des Presets hier ausführt, ist nicht dokumentiert.
 ------------------------------------------------------------------------------]]
 
 local LrDialogs = import 'LrDialogs'
 local LrExportSession = import 'LrExportSession'
+local LrFileUtils = import 'LrFileUtils'
 local LrPathUtils = import 'LrPathUtils'
 local LrProgressScope = import 'LrProgressScope'
 local LrShell = import 'LrShell'
@@ -16,22 +17,50 @@ local ExifTool = require 'ExifTool'
 local Files = require 'Files'
 local PresetLogic = require 'PresetLogic'
 
-local Export = { NAME = 'WNE Social Media' }
+-- Kennung eines Presets: Ordner/Name
+local Export = { DEFAULT = 'WNE/WNE Social Media' }
+
+local function root() return LrPathUtils.parent(Files.join(Files.appData(), PresetLogic.TARGET.export)) end
+local function read(id)
+	local text = Files.readAll(Files.childPath(root(), id .. '.lrtemplate'))
+	if not text then return nil, 'Das Export-Preset ' .. Export.name(id) .. ' ist nicht installiert' end
+	return PresetLogic.exportSettings(text, id:sub(1, 4) ~= 'WNE/')
+end
+
+function Export.name(id) return id:match('([^/]+)$') end
+
+--- Kennungen aller Presets, die ohne Dialog gehen, WNE zuerst
+function Export.list()
+	local out, base = {}, root()
+	if not LrFileUtils.exists(base) then return out end
+	for file in LrFileUtils.recursiveFiles(base) do
+		local id = file:sub(#base + 2):gsub('\\', '/'):match('^([^/]+/[^/]+)%.lrtemplate$')
+		if id then
+			local ok, err = read(id)
+			if ok or err == 'name' then out[#out + 1] = id end
+		end
+	end
+	table.sort(out, function(a, b)
+		local x, y = a:sub(1, 4) == 'WNE/', b:sub(1, 4) == 'WNE/'
+		if x ~= y then return x end
+		return a:lower() < b:lower()
+	end)
+	return out
+end
 
 --- Einstellungen aus dem installierten Preset, oder nil und Grund
 --- ('name': der eigene Name fehlt noch)
-function Export.settings()
-	local folder = Files.join(Files.appData(), PresetLogic.TARGET.export)
-	local text = Files.readAll(LrPathUtils.child(folder, Export.NAME .. '.lrtemplate'))
-	if not text then return nil, 'Das Preset ' .. Export.NAME .. ' ist nicht installiert' end
-	return PresetLogic.exportSettings(text)
+function Export.settings(id)
+	local settings, err = read(id)
+	if settings then settings.name = Export.name(id) end
+	return settings, err
 end
 
 --- Exportieren; im Async-Task aufrufen. report(i, n) meldet den Fortschritt.
 function Export.run(context, photos, settings, report)
 	local session = LrExportSession { photosToExport = photos, exportSettings = settings.values }
 	local total = session:countRenditions()
-	local scope = LrProgressScope { title = Export.NAME .. ' exportieren', functionContext = context }
+	local scope = LrProgressScope { title = settings.name .. ' exportieren', functionContext = context }
 	local done, last, problems = 0, nil, {}
 	report(0, total)
 	for i, rendition in session:renditions { progressScope = scope, stopIfCanceled = true } do
