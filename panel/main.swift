@@ -20,6 +20,7 @@ final class App: NSObject, NSApplicationDelegate {
     var ticks = 0
     var waitingSince: Date?
     var activity: NSObjectProtocol?
+    let hotKey = HotKey()
     var changes: Set<AnyCancellable> = []
 
     init(folder: URL, host: String) {
@@ -55,6 +56,19 @@ final class App: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
         }
 
+        // Tastenkürzel: hier gespeichert, bleibt bei Updates des Plugins erhalten
+        model.shortcut = Shortcut.load(UserDefaults.standard.string(forKey: "kuerzel"))
+        model.keep = { UserDefaults.standard.set($0?.stored ?? "", forKey: "kuerzel") }
+        model.grabKeys = { [weak self] in
+            self?.updateVisibility() // meldet das bisherige Kürzel ab
+            self?.panel.makeKey()
+        }
+        hotKey.action = { [weak self] in
+            guard let self else { return }
+            self.model.away.toggle()
+            self.updateVisibility()
+        }
+
         model.compact = UserDefaults.standard.bool(forKey: "eingeklappt")
         model.toggle = { [weak self] in
             guard let self else { return }
@@ -80,6 +94,13 @@ final class App: NSObject, NSApplicationDelegate {
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.typing = { [weak self] in self?.model.presets ?? false }
+        panel.record = { [weak self] event in
+            self?.model.press(Shortcut.input(code: event.keyCode, flags: event.modifierFlags, key: event.characters(byApplyingModifiers: []) ?? "")) ?? false
+        }
+        // ein Klick in Lightroom bricht die Auswahl ab
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            self?.model.recording = false
+        }
         panel.moved = { [weak self] in self?.remember() }
         if !panel.setFrameUsingName(App.place) || !onScreen() { placeDefault() }
         setAnchor()
@@ -94,6 +115,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     /// erneut eingeblendet: falls sie außerhalb des Bildschirms liegt, zurückholen
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        model.away = false
         if !onScreen() { placeDefault(); remember() }
         updateVisibility()
         return false
@@ -153,8 +175,10 @@ final class App: NSObject, NSApplicationDelegate {
 
     func updateVisibility() {
         let front = NSWorkspace.shared.frontmostApplication
-        if model.state.hidden { return hide() }
-        if front?.bundleIdentifier == host || front?.processIdentifier == getpid() {
+        let working = front?.bundleIdentifier == host || front?.processIdentifier == getpid()
+        hotKey.set(working && !model.recording ? model.shortcut : nil)
+        if model.state.hidden || model.away { return hide() }
+        if working {
             if panel.level != .floating { panel.level = .floating }
             if !panel.isVisible { panel.orderFrontRegardless() }
             return

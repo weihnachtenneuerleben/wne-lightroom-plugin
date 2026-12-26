@@ -13,6 +13,16 @@ final class PanelModel: ObservableObject {
     @Published var group: String?
     /// Ansicht „Presets“ statt der Fotos
     @Published var presets = false
+    /// per Tastenkürzel ausgeblendet, läuft aber weiter
+    @Published var away = false
+    /// nil = kein Tastenkürzel
+    @Published var shortcut: Shortcut? = .standard
+    /// wartet auf die Tasten für ein neues Kürzel
+    @Published var recording = false
+    @Published var refused = ""
+    /// Tastatur für die Auswahl des Kürzels holen
+    var grabKeys: () -> Void = {}
+    var keep: (Shortcut?) -> Void = { _ in }
     @Published var first = ""
     @Published var last = ""
     /// Name merken und Presets installieren
@@ -37,7 +47,7 @@ final class PanelModel: ObservableObject {
     func show(_ new: PanelState) {
         let asked = !new.page.isEmpty && new.page != state.page
         state = new
-        if asked { openPresets() }
+        if asked { away = false; openPresets() }
     }
 
     func openPresets() {
@@ -48,7 +58,35 @@ final class PanelModel: ObservableObject {
     }
     func closePresets() {
         presets = false
+        recording = false
         release()
+    }
+    func record() {
+        if recording { return stopRecording() }
+        refused = ""
+        recording = true
+        grabKeys()
+    }
+    func stopRecording() {
+        guard recording else { return }
+        recording = false
+        release()
+    }
+    /// Tasten beim Auswählen; false = gehört nicht hierher
+    func press(_ input: @autoclosure () -> Shortcut.Input) -> Bool {
+        guard recording else { return false }
+        switch input() {
+        case .refuse(let why): refused = why
+        case .cancel: stopRecording()
+        case .remove: choose(nil)
+        case .use(let s): choose(s)
+        }
+        return true
+    }
+    private func choose(_ s: Shortcut?) {
+        shortcut = s
+        keep(s)
+        stopRecording()
     }
     func install() {
         guard canInstall else { return }
@@ -434,6 +472,33 @@ struct PanelView: View {
         }
     }
 
+    private var keyText: String { model.recording ? "Tasten drücken …" : model.shortcut?.text ?? "Keins" }
+    private var keyHint: String {
+        if !model.refused.isEmpty && model.recording { return model.refused }
+        return model.recording ? "⌫ entfernt es, esc bricht ab" : "Blendet die Leiste ein und aus"
+    }
+
+    /// Tastenkürzel zum Ein- und Ausblenden
+    private var keyChoice: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text("Tastenkürzel").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                Spacer(minLength: 4)
+                Button(action: model.record) {
+                    Text(keyText).font(.system(size: 12, weight: .medium)).foregroundColor(model.recording ? gold : .white.opacity(0.9))
+                        .lineLimit(1).fixedSize().padding(.horizontal, 10).frame(height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(model.recording ? gold : Color.white.opacity(0.18), lineWidth: 1))
+                .help("Klicken und die neuen Tasten drücken")
+                .accessibilityLabel("Tastenkürzel ändern: " + keyText)
+            }
+            Text(keyHint).font(.system(size: 11)).lineLimit(1)
+                .foregroundColor(model.recording && !model.refused.isEmpty ? gold : .white.opacity(0.6))
+        }
+    }
+
     private var header: some View {
         HStack(spacing: 4) {
             Brand()
@@ -449,7 +514,7 @@ struct PanelView: View {
                 .accessibilityLabel(model.state.pluginNote)
             }
             IconButton(icon: "chevron.up", label: "Leiste einklappen", action: { if model.presets { model.closePresets() }; model.toggle() })
-            IconButton(icon: "xmark", label: "Leiste schließen", action: model.close)
+            IconButton(icon: "xmark", label: model.shortcut.map { "Leiste schließen (\($0.text) blendet sie nur aus)" } ?? "Leiste schließen", action: model.close)
         }
     }
 
@@ -524,6 +589,8 @@ struct PanelView: View {
                 Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
                 exportChoice
             }
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            keyChoice
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             if !s.pluginNote.isEmpty {
                 HStack(spacing: 8) {
