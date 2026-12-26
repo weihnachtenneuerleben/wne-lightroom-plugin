@@ -384,39 +384,52 @@ struct PanelView: View {
         .accessibilityLabel(label + (on ? ", an" : ", aus"))
     }
 
-    /// welches Preset der Export-Knopf nimmt
-    private var exportChoice: some View {
-        let s = model.state
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Export-Knopf").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
-            Menu {
-                ForEach(model.exportFolders, id: \.self) { folder in
-                    Section(folder == "User Presets" ? "Benutzervorgaben" : folder) {
-                        ForEach(s.exportPresets.filter { model.folder($0) == folder }, id: \.self) { id in
-                            Button { model.set("exportPreset=" + id) } label: {
-                                if id == s.exportPreset { Label(model.presetName(id), systemImage: "checkmark") } else { Text(model.presetName(id)) }
-                            }
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(model.exportName).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundColor(.white.opacity(0.5))
-                }
-                .font(.system(size: 12)).foregroundColor(.white.opacity(0.9))
-                .padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
-            }
+    // Auswahl des Export-Presets in kleinen Teilen: ältere Compiler geben sonst auf
+    private func exportItem(_ id: String) -> some View {
+        let name: String = model.presetName(id)
+        return Button { model.set("exportPreset=" + id) } label: {
+            if id == model.state.exportPreset { Label(name, systemImage: "checkmark") } else { Text(name) }
+        }
+    }
+
+    private func exportSection(_ folder: String) -> some View {
+        let title: String = folder == "User Presets" ? "Benutzervorgaben" : folder
+        let ids: [String] = model.state.exportPresets.filter { model.folder($0) == folder }
+        return Section(title) {
+            ForEach(ids, id: \.self) { id in exportItem(id) }
+        }
+    }
+
+    private var exportLabel: some View {
+        HStack(spacing: 6) {
+            Text(model.exportName).lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundColor(.white.opacity(0.5))
+        }
+        .font(.system(size: 12)).foregroundColor(.white.opacity(0.9))
+        .padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
+    }
+
+    private var exportMenu: some View {
+        Menu {
+            ForEach(model.exportFolders, id: \.self) { folder in exportSection(folder) }
+        } label: { exportLabel }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.08)))
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.white.opacity(0.18), lineWidth: 1))
-            .disabled(!model.idle || s.exportPresets.isEmpty)
-            .help("Mit diesem Preset exportiert der Knopf unter den Stories")
-            .accessibilityLabel("Export-Preset: " + model.exportName)
+    }
+
+    /// welches Preset der Export-Knopf nimmt
+    private var exportChoice: some View {
+        let missing: String = model.folder(model.state.exportPreset) == "WNE" ? "Noch nicht installiert" : "Nicht gefunden, bitte ein anderes wählen"
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Export-Knopf").font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+            exportMenu
+                .disabled(!model.idle || model.state.exportPresets.isEmpty)
+                .help("Mit diesem Preset exportiert der Knopf unter den Stories")
+                .accessibilityLabel("Export-Preset: " + model.exportName)
             if !model.exportKnown {
-                Text(model.folder(s.exportPreset) == "WNE" ? "Noch nicht installiert" : "Nicht gefunden, bitte ein anderes wählen").font(.system(size: 11)).foregroundColor(gold)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(missing).font(.system(size: 11)).foregroundColor(gold)
             }
         }
     }
