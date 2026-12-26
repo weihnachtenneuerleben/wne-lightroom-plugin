@@ -18,8 +18,8 @@ struct Shortcut: Equatable {
         (flags.contains(.control) ? "⌃" : "") + (flags.contains(.option) ? "⌥" : "") + (flags.contains(.shift) ? "⇧" : "") + (flags.contains(.command) ? "⌘" : "") + key
     }
 
-    /// vergeben: in Lightroom (Foto zusammenfügen, Punktfarbe) und in macOS (Vollbild, Sperren)
-    static let taken: Set<String> = ["⌃H", "⌃⇧H", "⌃M", "⌃⇧M", "⌃⌥P", "⌃⌘F", "⌃⌘Q"]
+    /// vergeben: in Lightroom (z. B. Foto zusammenfügen, Punktfarbe) und in macOS (Vollbild, Sperren)
+    static let taken: Set<String> = ["⌃H", "⌃⇧H", "⌃M", "⌃⇧M", "⌃⌥P", "⌃⌘G", "⌃⌘M", "⌃⌘R", "⌃⌘V", "⌃⌘F", "⌃⌘Q"]
 
     enum Input: Equatable { case use(Shortcut), remove, cancel, refuse(String) }
 

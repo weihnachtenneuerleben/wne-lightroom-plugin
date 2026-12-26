@@ -280,6 +280,7 @@ check(!model.press(.cancel), "sonst gehören Tasten nicht hierher")
 model.shortcut = .standard
 model.closePresets()
 check(Shortcut.load(nil) == .standard && Shortcut.load("") == nil, "Vorgabe und kein Kürzel")
+check(Shortcut.input(code: 15, flags: [.command, .control, .capsLock], key: "r") == .refuse("⌃⌘R ist schon vergeben"), "weitere Kürzel von Lightroom")
 let odd = Shortcut(code: 10, flags: [.control, .shift], key: "|")
 check(Shortcut.load(odd.stored) == odd, "Kürzel gespeichert und gelesen")
 check(Shortcut.input(code: 18, flags: [.control, .command], key: "1") == .refuse("⌃⌘1 ist schon vergeben"), "Bedienfelder von Lightroom")
