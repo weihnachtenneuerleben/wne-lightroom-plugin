@@ -24,6 +24,10 @@ Alles liegt unter **Datei > Plug-in-Extras**.
 
 ![Exportierter Dateiname aus Datum, Uhrzeit, deinem Namen und Originalname, dazu das Datum als Stichwort](bilder/export.svg)
 
+**Leiste einblenden** (nur Mac, noch in Erprobung): Eine kleine Leiste bleibt über Lightroom und passt mit einem Klick die Rauschreduzierung an, weist Stories zu und exportiert. Die mitgelieferten Stories sind erfundene Beispiele.
+
+Beim ersten Mal blockiert macOS die Leiste, weil sie nicht von Apple geprüft ist. Einmalig freigeben: **Systemeinstellungen > Datenschutz & Sicherheit > Dennoch öffnen**, dann die Leiste noch einmal einblenden. Ohne Leiste funktioniert alles andere trotzdem.
+
 ## Aktualisieren
 
 Eine neue Version zeigt der **Zusatzmodul-Manager** beim WNE Lightroom Plugin unter **Updates**.
