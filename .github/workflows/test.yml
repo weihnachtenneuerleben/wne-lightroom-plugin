@@ -32,6 +32,7 @@ jobs:
   # Leiste für den Mac testen und bauen
   panel:
     runs-on: macos-26-intel # Macs mit Apple-Chip sind bei GitHub oft ausgebucht
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sh test/panel_test.sh
