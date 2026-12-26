@@ -4,8 +4,16 @@ import AppKit
 import SwiftUI
 
 var count = 0
+/// zuletzt bestandene Prüfung, falls der Test hängen bleibt
+nonisolated(unsafe) var last = "Start"
+Thread.detachNewThread {
+    Thread.sleep(forTimeInterval: 90)
+    print("FEHLER: hängt nach: \(last)")
+    exit(1)
+}
 func check(_ ok: Bool, _ what: String) {
     count += 1
+    last = "\(count) \(what)"
     if !ok { print("FEHLER: \(what)"); exit(1) }
 }
 
